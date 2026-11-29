@@ -1,0 +1,586 @@
+@model TireManagement.BLL.VModels.Purchasing.PurchaseInvoiceFormDto
+
+
+
+@{
+    var isEdit = Model is TireManagement.BLL.VModels.Purchasing.PurchaseInvoiceUpdateDto;
+    var formAction = isEdit ? "Edit" : "Create";
+    var editInvoiceId = Model is TireManagement.BLL.VModels.Purchasing.PurchaseInvoiceUpdateDto updateModel
+        ? updateModel.Id
+        : Guid.Empty;
+    var products = ViewBag.Products;
+
+}
+
+<div class="tm-page-header">
+        <div class="d-flex justify-content-between align-items-center">
+
+            <h1 class="mb-0">
+                <i class="fa-solid fa-file-invoice"></i>
+                @if (isEdit)
+                {
+                    @SharedLocalizer["Edit"] @SharedLocalizer["PurchaseInvoices"]
+                }
+                else
+                {
+                    @SharedLocalizer["NewPurchaseInvoice"]
+                }
+            </h1>
+
+        </div>
+    </div>
+
+<div class="tm-table-card">
+    <div class="alert alert-info m-3">
+        Posting this invoice records the supplier balance. After posting, use <strong>Receive goods (GRN)</strong>
+        to record each delivery and add the received quantities to stock.
+    </div>
+
+        <form asp-action="@formAction"
+              method="post"
+              id="purchaseInvoiceForm"
+              class="p-4">
+
+            @Html.AntiForgeryToken()
+
+            @if (Model is TireManagement.BLL.VModels.Purchasing.PurchaseInvoiceUpdateDto updateDto)
+            {
+                <input name="Id" type="hidden" value="@updateDto.Id" />
+            }
+
+            <div asp-validation-summary="ModelOnly"
+                 class="alert alert-danger">
+            </div>
+
+            <!-- ========================= -->
+            <!-- Invoice Header             -->
+            <!-- ========================= -->
+
+            <div class="row g-3">
+
+                <div class="col-md-3">
+                    <label asp-for="InvoiceNumber" class="tm-form-label">
+                        @SharedLocalizer["InvoiceNumber"]
+                        <span class="tm-required">*</span>
+                    </label>
+
+                    <input asp-for="InvoiceNumber"
+                           class="form-control tm-form-input"
+                           maxlength="50"
+                           required />
+
+                    <span asp-validation-for="InvoiceNumber" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="tm-form-label">
+                        @SharedLocalizer["InvoiceDate"]
+                    </label>
+
+                    <input asp-for="InvoiceDate"
+                           type="date"
+                           class="form-control tm-form-input"
+                           required />
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="tm-form-label">
+                        @SharedLocalizer["Company"]
+                    </label>
+
+                    <select asp-for="CompanyId"
+                            asp-items="ViewBag.Companies"
+                            class="form-select tm-form-input"
+                            id="CompanyId"
+                            required>
+
+                        <option value="">
+                            @SharedLocalizer["Select"]
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="tm-form-label">
+                        @SharedLocalizer["Warehouse"]
+                    </label>
+
+                    <select asp-for="WarehouseId"
+                            asp-items="ViewBag.Warehouses"
+                            class="form-select tm-form-input"
+                            id="WarehouseId"
+                            required>
+
+                        <option value="">
+                            @SharedLocalizer["Select"]
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <label class="tm-form-label">
+                        @SharedLocalizer["Supplier"]
+                    </label>
+
+                    <select asp-for="SupplierId"
+                            asp-items="ViewBag.Suppliers"
+                            class="form-select tm-form-input"
+                            id="SupplierId"
+                            required>
+
+                        <option value="">
+                            @SharedLocalizer["Select"]
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <label class="tm-form-label">
+                        @SharedLocalizer["Currency"]
+                    </label>
+
+                    <select asp-for="CurrencyId"
+                            asp-items="ViewBag.Currencies"
+                            class="form-select tm-form-input"
+                            id="CurrencyId"
+                            required>
+
+                        <option value="">
+                            @SharedLocalizer["Select"]
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-12"><h5 class="mt-3">Shipping (optional)</h5></div>
+                <div class="col-md-4">
+                    <label asp-for="ShipperId" class="tm-form-label">Shipper</label>
+                    <select asp-for="ShipperId" asp-items="ViewBag.Shippers" class="form-select tm-form-input">
+                        <option value="">No shipper</option>
+                    </select>
+                    <a asp-controller="Shippers" asp-action="Index" target="_blank">Manage shippers</a>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="ShippingDate" class="tm-form-label">Shipping date</label>
+                    <input asp-for="ShippingDate" type="date" class="form-control tm-form-input"  />
+                    <span asp-validation-for="ShippingDate" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="EstimatedArrivalDate" class="tm-form-label">Estimated arrival date</label>
+                    <input asp-for="EstimatedArrivalDate" type="date" class="form-control tm-form-input"  />
+                    <span asp-validation-for="EstimatedArrivalDate" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="FreightCharges" class="tm-form-label">Freight charges</label>
+                    <input asp-for="FreightCharges" type="number" class="form-control tm-form-input" min="0" step="0.01" oninput="calculateTotals()" />
+                    <span asp-validation-for="FreightCharges" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="AcdCharges" class="tm-form-label">ACD charges</label>
+                    <input asp-for="AcdCharges" type="number" class="form-control tm-form-input" min="0" step="0.01" oninput="calculateTotals()" />
+                    <span asp-validation-for="AcdCharges" class="text-danger"></span>
+                </div>
+                <input asp-for="ExchangeRate" type="hidden" />
+
+            </div>
+
+            <hr class="my-4" />
+
+            <!-- ========================= -->
+            <!-- Products                   -->
+            <!-- ========================= -->
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+
+                <h5 class="mb-0">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                    @SharedLocalizer["Products"]
+                </h5>
+
+                <button type="button"
+                        class="tm-btn-accent"
+                        id="addProductBtn">
+
+                    <i class="fa-solid fa-plus"></i>
+                    @SharedLocalizer["AddProduct"]
+
+                </button>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="tm-table"
+                       id="detailsTable">
+
+                    <thead class="table-light">
+
+                        <tr>
+
+                            <th style="min-width:260px;">
+                                @SharedLocalizer["Product"]
+                            </th>
+
+                            <th style="width:110px;">
+                                @SharedLocalizer["Quantity"]
+                            </th>
+
+                            <th style="width:130px;">
+                                @SharedLocalizer["UnitCost"]
+                            </th>
+
+                            <th style="width:140px;">
+                                @SharedLocalizer["Total"]
+                            </th>
+
+                            <th style="width:70px;"></th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="detailsBody">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="row justify-content-end mt-4">
+                <div class="col-md-5">
+                    <div class="tm-table-card p-3">
+                        <div class="p-2">
+                            <div class="d-flex justify-content-between">
+                                <strong>
+                                    @SharedLocalizer["GrandTotal"]
+                                </strong>
+
+                                <strong class="fs-5" id="grandTotal">
+                                    0.00
+                                </strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4" />
+
+            <!-- ========================= -->
+            <!-- Actions                   -->
+            <!-- ========================= -->
+
+            <div class="d-flex gap-2">
+
+                <button type="submit"
+                        class="tm-btn-save">
+
+                    <i class="fa-solid fa-save"></i>
+
+                    @SharedLocalizer["SaveDraft"]
+
+                </button>
+
+                @if (isEdit)
+                {
+                    <a asp-action="Details"
+                       asp-route-id="@editInvoiceId"
+                       class="tm-btn-cancel">
+                        @SharedLocalizer["Cancel"]
+                    </a>
+                }
+                else
+                {
+                    <a asp-action="Index" class="tm-btn-cancel">
+                        @SharedLocalizer["Cancel"]
+                    </a>
+                }
+
+            </div>
+
+        </form>
+
+</div>
+
+
+
+<script>
+
+        let rowIndex = 0;
+
+        const products = @Html.Raw(
+                    System.Text.Json.JsonSerializer.Serialize(
+                            products
+                    )
+            );
+
+        const existingInvoiceLines = @Html.Raw(
+            System.Text.Json.JsonSerializer.Serialize(
+                Model.Details.Select(line => new
+                {
+                    line.ProductId,
+                    line.Quantity,
+                    line.UnitCost
+                })
+            )
+        );
+
+    function createProductOptions() {
+
+            let html = `
+                <option value="">
+                    @SharedLocalizer["Select"]
+                </option>
+            `;
+
+            products.forEach(function (product) {
+
+                html += `
+                    <option value="${product.Id}">
+                        ${product.Code} - ${product.NameEn}
+                    </option>
+                `;
+
+            });
+
+            return html;
+        }
+
+        function addProductRow(existingLine = null) {
+
+            const index = rowIndex++;
+
+            const row = `
+                <tr class="detail-row">
+
+                    <td>
+
+                        <select
+                            name="Details[${index}].ProductId"
+                            class="form-select tm-form-input product-select"
+                            required>
+
+                            ${createProductOptions()}
+
+                        </select>
+
+                    </td>
+
+                    <td>
+
+                        <input
+                            name="Details[${index}].Quantity"
+                            type="number"
+                            step="0.001"
+                            min="0.001"
+                            value="1"
+                            class="form-control tm-form-input quantity"
+                            required />
+
+                    </td>
+
+                    <td>
+
+                        <input
+                            name="Details[${index}].UnitCost"
+                            type="number"
+                            step="0.0001"
+                            min="0"
+                            value="0"
+                            class="form-control tm-form-input unit-cost"
+                            required />
+
+                    </td>
+
+                    <td>
+
+                        <input
+                            type="text"
+                            class="form-control tm-form-input line-total"
+                            value="0.00"
+                            readonly />
+
+                    </td>
+
+                    <td class="text-center">
+
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-danger remove-row">
+
+                            <i class="fa-solid fa-trash"></i>
+
+                        </button>
+
+                    </td>
+
+                </tr>
+            `;
+
+            document
+                .getElementById("detailsBody")
+                .insertAdjacentHTML(
+                    "beforeend",
+                    row
+                );
+
+            const addedRow = document
+                .getElementById("detailsBody")
+                .lastElementChild;
+
+            if (existingLine) {
+                addedRow.querySelector(".product-select").value = existingLine.ProductId;
+                addedRow.querySelector(".quantity").value = existingLine.Quantity;
+                addedRow.querySelector(".unit-cost").value = existingLine.UnitCost;
+            }
+
+            calculateTotals();
+        }
+
+        function calculateRow(row) {
+
+            const quantity =
+                parseFloat(
+                    row.querySelector(".quantity").value
+                ) || 0;
+
+            const unitCost =
+                parseFloat(
+                    row.querySelector(".unit-cost").value
+                ) || 0;
+
+            const total =
+                quantity * unitCost;
+
+            row.querySelector(".line-total")
+                .value =
+                total.toFixed(2);
+
+            return {
+                total: total
+            };
+        }
+
+        function calculateTotals() {
+
+            let grandTotal = (Number(document.getElementById("FreightCharges").value) || 0)
+                + (Number(document.getElementById("AcdCharges").value) || 0);
+
+            document
+                .querySelectorAll(".detail-row")
+                .forEach(function (row) {
+
+                    const result =
+                        calculateRow(row);
+
+                    grandTotal += result.total;
+
+                });
+
+            document
+                .getElementById("grandTotal")
+                .innerText =
+                grandTotal.toFixed(2);
+        }
+
+        document
+            .getElementById("addProductBtn")
+            .addEventListener(
+                "click",
+                addProductRow
+            );
+
+        document
+            .getElementById("detailsBody")
+            .addEventListener(
+                "input",
+                function (e) {
+
+                    if (
+                        e.target.classList.contains(
+                            "quantity"
+                        ) ||
+                        e.target.classList.contains(
+                            "unit-cost"
+                        )
+                    ) {
+                        calculateTotals();
+                    }
+
+                }
+            );
+
+        document
+            .getElementById("detailsBody")
+            .addEventListener(
+                "click",
+                function (e) {
+
+                    const button =
+                        e.target.closest(
+                            ".remove-row"
+                        );
+
+                    if (!button)
+                        return;
+
+                    button
+                        .closest(".detail-row")
+                        .remove();
+
+                    calculateTotals();
+                }
+            );
+
+        document
+            .getElementById("purchaseInvoiceForm")
+            .addEventListener(
+                "submit",
+                function (e) {
+
+                    document.querySelectorAll('.detail-row').forEach(function (row, index) {
+                        row.querySelectorAll('[name]').forEach(function (input) {
+                            input.name = input.name.replace(/Details\[\d+\]/, 'Details[' + index + ']');
+                        });
+                    });
+                    const rows =
+                        document
+                            .querySelectorAll(
+                                ".detail-row"
+                            );
+
+                    if (rows.length === 0) {
+
+                        e.preventDefault();
+
+                        alert(
+                            "@SharedLocalizer["InvoiceMustHaveProduct"]"
+                        );
+
+                    }
+
+                }
+            );
+
+        if (existingInvoiceLines.length > 0) {
+            existingInvoiceLines.forEach(function (invoiceLine) {
+                addProductRow(invoiceLine);
+            });
+        } else {
+            addProductRow();
+        }
+
+</script>

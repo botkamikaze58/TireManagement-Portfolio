@@ -1,0 +1,80 @@
+@model List<TireManagement.BLL.VModels.Shippers.ShipperDto>
+@using TireManagement.BLL.VModels.Shippers
+@{
+    ViewData["Title"] = "Shippers";
+    var form = ViewBag.Form as CreateShipperDto ?? new CreateShipperDto();
+    var editForm = form as UpdateShipperDto;
+}
+<div class="tm-page-header d-flex justify-content-between align-items-center">
+    <h1><i class="fa-solid fa-ship"></i> Shippers</h1>
+    <a asp-action="Create" class="btn btn-primary">+ Add shipper</a>
+</div>
+<div class="tm-toolbar mb-3">
+    <input id="shipperSearch" class="form-control tm-form-input" placeholder="Search shippers…" aria-label="Search shippers" />
+</div>
+<div class="tm-table-card">
+    <table class="table tm-table" id="shipperTable">
+        <thead><tr><th>Name</th><th>Contact person</th><th>Phone</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+            @foreach (var shipper in Model)
+            {
+                <tr>
+                    <td>@shipper.Name</td>
+                    <td>@shipper.ContactPerson</td>
+                    <td>@shipper.Phone</td>
+                    <td>@shipper.Email</td>
+                    <td><span class="badge @(shipper.IsActive ? "bg-success" : "bg-secondary")">@(shipper.IsActive ? "Active" : "Inactive")</span></td>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@shipper.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Delete this shipper?');">
+                            <input name="id" type="hidden" value="@shipper.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="modal fade tm-modal" id="shipperModal" tabindex="-1" aria-labelledby="shipperModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="@(editForm is null ? "Create" : "Edit")" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="shipperModalTitle">@(editForm is null ? "Add shipper" : "Edit shipper")</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    @if (editForm is not null)
+                    {
+                        <input name="Id" type="hidden" value="@editForm.Id" />
+                    }
+                    <partial name="_Form" model="form" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('shipperSearch').addEventListener('input', function () {
+            const search = this.value.toLowerCase();
+            document.querySelectorAll('#shipperTable tbody tr').forEach(function (row) {
+                row.hidden = !row.textContent.toLowerCase().includes(search);
+            });
+        });
+        @if (ViewBag.OpenForm == true)
+        {
+                        <text>
+                const shipperModal = document.getElementById('shipperModal');
+                document.body.appendChild(shipperModal);
+                new bootstrap.Modal(shipperModal).show();
+            </text>
+        }
+    </script>
+}

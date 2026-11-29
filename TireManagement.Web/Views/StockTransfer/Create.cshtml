@@ -1,0 +1,76 @@
+@model CreateStockTransferDto
+@{ ViewData["Title"] = "New warehouse transfer"; }
+<div class="tm-page-header"><h1>New warehouse transfer</h1></div>
+<div class="tm-table-card p-4">
+<form asp-action="Create" method="post" id="transferForm">
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+    <div class="row g-3">
+        <div class="col-md-4"><label asp-for="TransferDate" class="tm-form-label">Transfer date</label><input asp-for="TransferDate" type="date" class="form-control tm-form-input" required /></div>
+        <div class="col-md-4"><label asp-for="FromWarehouseId" class="tm-form-label">From warehouse</label><select asp-for="FromWarehouseId" asp-items="ViewBag.Warehouses" class="form-select tm-form-input" required><option value="">Select source</option></select></div>
+        <div class="col-md-4"><label asp-for="ToWarehouseId" class="tm-form-label">To warehouse</label><select asp-for="ToWarehouseId" asp-items="ViewBag.Warehouses" class="form-select tm-form-input" required><option value="">Select destination</option></select></div>
+        <div class="col-12"><label asp-for="Notes" class="tm-form-label">Notes</label><input asp-for="Notes" maxlength="500" class="form-control tm-form-input" /></div>
+    </div>
+    <p class="text-muted mt-3">Availability is checked again when posting. Stock moves at the source warehouse's average cost.</p>
+    <div class="d-flex justify-content-between my-3"><h5>Products</h5><button type="button" id="addRow" class="btn btn-primary">Add product</button></div>
+    <div class="table-responsive"><table class="table tm-table"><thead><tr><th>Product</th><th>Available at source</th><th>Transfer quantity</th><th></th></tr></thead><tbody id="transferLines"></tbody></table></div>
+    <div class="d-flex gap-2 mt-3"><button type="submit" class="btn btn-primary">Save draft</button><a asp-action="Index" class="btn btn-light">Cancel</a></div>
+</form>
+</div>
+@section Scripts {
+<script>
+    const products = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Products));
+    const existingLines = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Details));
+    const source = document.getElementById('FromWarehouseId');
+    const destination = document.getElementById('ToWarehouseId');
+    const body = document.getElementById('transferLines');
+    let index = 0;
+    async function refreshAvailability(row) {
+        const productId = row.querySelector('select').value;
+        const warehouseId = source.value;
+        const cell = row.querySelector('.available');
+        const quantity = row.querySelector('input');
+        quantity.removeAttribute('max');
+        cell.textContent = '—';
+        if (!productId || !warehouseId) return;
+        cell.textContent = 'Loading…';
+        try {
+            const response = await fetch('@Url.Action("Availability")?warehouseId=' + encodeURIComponent(warehouseId) + '&productId=' + encodeURIComponent(productId));
+            if (!response.ok) throw new Error();
+            const result = await response.json();
+            if (source.value !== warehouseId || row.querySelector('select').value !== productId) return;
+            cell.textContent = result.available.toLocaleString('en-US', {maximumFractionDigits:3});
+            quantity.max = result.available;
+        } catch { cell.textContent = 'Could not load stock'; }
+    }
+    function addRow(line = null) {
+        const row = document.createElement('tr');
+        row.innerHTML = `<td><select name="Details[${index}].ProductId" class="form-select tm-form-input" required></select></td>
+            <td class="available">—</td>
+            <td><input name="Details[${index}].Quantity" type="number" min="0.001" step="0.001" value="1" class="form-control tm-form-input" required /></td>
+            <td><button type="button" class="btn btn-outline-danger remove">Remove</button></td>`;
+        const select = row.querySelector('select');
+        select.add(new Option('Select product', ''));
+        products.forEach(product => select.add(new Option(product.Name, product.Id)));
+        if (line) { select.value = line.ProductId; row.querySelector('input').value = line.Quantity; }
+        select.addEventListener('change', () => refreshAvailability(row));
+        row.querySelector('.remove').addEventListener('click', () => row.remove());
+        body.appendChild(row);
+        index++;
+        refreshAvailability(row);
+    }
+    function refreshSource() {
+        [...destination.options].forEach(option => option.disabled = !!source.value && option.value === source.value);
+        if (destination.value === source.value) destination.value = '';
+        body.querySelectorAll('tr').forEach(refreshAvailability);
+    }
+    source.addEventListener('change', refreshSource);
+    document.getElementById('addRow').addEventListener('click', () => addRow());
+    document.getElementById('transferForm').addEventListener('submit', event => {
+        const rows = [...body.querySelectorAll('tr')];
+        if (!rows.length) { event.preventDefault(); alert('Add at least one product.'); return; }
+        rows.forEach((row, i) => row.querySelectorAll('[name]').forEach(input => input.name = input.name.replace(/Details\[\d+\]/, 'Details[' + i + ']')));
+    });
+    if (existingLines.length) existingLines.forEach(addRow); else addRow();
+    refreshSource();
+</script>
+}

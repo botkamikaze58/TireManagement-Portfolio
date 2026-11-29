@@ -1,0 +1,224 @@
+@model IEnumerable<TireManagement.BLL.VModels.Purchasing.PurchaseInvoiceDto>
+
+@{
+    ViewData["Title"] = SharedLocalizer["PurchaseInvoices"];
+}
+
+<div class="tm-page-header">
+    <div>
+        <h1>
+            <i class="fa-solid fa-cart-shopping"></i>
+            @SharedLocalizer["PurchaseInvoices"]
+        </h1>
+        <p class="text-muted mb-0">
+            @SharedLocalizer["PurchaseInvoiceManagement"]
+        </p>
+    </div>
+
+    <a asp-action="Create" class="tm-btn-accent">
+        <i class="fa-solid fa-plus"></i>
+        @SharedLocalizer["NewPurchaseInvoice"]
+    </a>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="tm-toolbar">
+    <div class="tm-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="invoiceSearch"
+               type="search"
+               placeholder="@SharedLocalizer["Search"]" />
+    </div>
+
+    <select id="invoiceStatusFilter" class="tm-filter-select">
+        <option value="all">All Status</option>
+        <option value="draft">@SharedLocalizer["Draft"]</option>
+        <option value="posted">@SharedLocalizer["Posted"]</option>
+        <option value="cancelled">@SharedLocalizer["Cancelled"]</option>
+    </select>
+
+    <input id="invoiceFromDate"
+           type="date"
+           class="tm-filter-select"
+           aria-label="@SharedLocalizer["FromDate"]" />
+
+    <input id="invoiceToDate"
+           type="date"
+           class="tm-filter-select"
+           aria-label="@SharedLocalizer["ToDate"]" />
+
+    <button type="button" id="clearInvoiceFilters" class="tm-btn-cancel">
+        <i class="fa-solid fa-rotate-left"></i>
+        @SharedLocalizer["Clear"]
+    </button>
+</div>
+
+<div class="tm-table-card">
+    <div class="table-responsive">
+        <table id="purchaseInvoicesTable" class="tm-table" style="width: 100%">
+            <thead>
+                <tr>
+                    <th>@SharedLocalizer["InvoiceNumber"]</th>
+                    <th>@SharedLocalizer["InvoiceDate"]</th>
+                    <th>@SharedLocalizer["Supplier"]</th>
+                    <th>@SharedLocalizer["Warehouse"]</th>
+                    <th>@SharedLocalizer["Currency"]</th>
+                    <th class="text-end">@SharedLocalizer["ExchangeRate"]</th>
+                    <th class="text-end">@SharedLocalizer["GrandTotal"]</th>
+                    <th>@SharedLocalizer["Status"]</th>
+                    <th>@SharedLocalizer["Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var invoice in Model)
+                {
+                    var statusName = invoice.Status.ToString().ToLowerInvariant();
+                    var invoiceDate = invoice.InvoiceDate.ToString("yyyy-MM-dd");
+
+                    <tr data-id="@invoice.Id"
+                        data-name="@invoice.InvoiceNumber"
+                        data-status="@statusName"
+                        data-date="@invoiceDate">
+                        <td class="tm-col-code">@invoice.InvoiceNumber</td>
+                        <td data-order="@invoiceDate">@invoiceDate</td>
+                        <td>@invoice.SupplierName</td>
+                        <td>@invoice.WarehouseName</td>
+                        <td>@invoice.CurrencyCode</td>
+                        <td class="text-end" data-order="@invoice.ExchangeRate">
+                            @invoice.ExchangeRate?.ToString("N6")
+                        </td>
+                        <td class="text-end fw-semibold" data-order="@invoice.GrandTotal">
+                            @invoice.GrandTotal.ToString("N2") @invoice.CurrencyCode
+                        </td>
+                        <td>
+                            @switch (invoice.Status)
+                            {
+                                case PurchaseInvoiceStatus.Draft:
+                                    <span class="tm-badge tm-badge-draft">
+                                        <span class="tm-badge-dot"></span>
+                                        @SharedLocalizer["Draft"]
+                                    </span>
+                                    break;
+                                case PurchaseInvoiceStatus.Posted:
+                                    <span class="tm-badge tm-badge-active">
+                                        <span class="tm-badge-dot"></span>
+                                        @SharedLocalizer["Posted"]
+                                    </span>
+                                    break;
+                                case PurchaseInvoiceStatus.Cancelled:
+                                    <span class="tm-badge tm-badge-inactive">
+                                        <span class="tm-badge-dot"></span>
+                                        @SharedLocalizer["Cancelled"]
+                                    </span>
+                                    break;
+                            }
+                        </td>
+                        <td class="tm-col-actions">
+                            <div class="dropdown tm-action-menu">
+                                <button type="button"
+                                        class="tm-action-menu-toggle"
+                                        data-bs-toggle="dropdown">
+                                    <i class="fa-solid fa-ellipsis-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a asp-action="Details"
+                                           asp-route-id="@invoice.Id"
+                                           class="dropdown-item">
+                                            <i class="fa-solid fa-eye"></i>
+                                            @SharedLocalizer["Details"]
+                                        </a>
+                                    </li>
+                                    @if (invoice.Status == PurchaseInvoiceStatus.Draft)
+                                    {
+                                        <li>
+                                            <a asp-action="Edit"
+                                               asp-route-id="@invoice.Id"
+                                               class="dropdown-item">
+                                                <i class="fa-solid fa-pen-to-square"></i>
+                                                @SharedLocalizer["Edit"]
+                                            </a>
+                                        </li>
+                                    }
+                                    <li>
+                                        <a asp-action="Print"
+                                           asp-route-id="@invoice.Id"
+                                           target="_blank"
+                                           class="dropdown-item">
+                                            <i class="fa-solid fa-print"></i>
+                                            @SharedLocalizer["Print"]
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            const invoiceTable = $('#purchaseInvoicesTable').DataTable({
+                pageLength: 10,
+                lengthChange: false,
+                searching: true,
+                ordering: true,
+                responsive: true,
+                order: [[1, 'desc']],
+                columnDefs: [{ targets: 8, orderable: false, searchable: false }],
+                dom: 'rtip'
+            });
+
+            $.fn.dataTable.ext.search.push(function (settings, rowData, rowIndex) {
+                if (settings.nTable !== invoiceTable.table().node()) {
+                    return true;
+                }
+
+                const row = $(settings.aoData[rowIndex].nTr);
+                const selectedStatus = $('#invoiceStatusFilter').val();
+                const rowStatus = row.data('status');
+                const rowDate = row.data('date');
+                const fromDate = $('#invoiceFromDate').val();
+                const toDate = $('#invoiceToDate').val();
+
+                if (selectedStatus !== 'all' && rowStatus !== selectedStatus) {
+                    return false;
+                }
+
+                if (fromDate && rowDate < fromDate) {
+                    return false;
+                }
+
+                if (toDate && rowDate > toDate) {
+                    return false;
+                }
+
+                return true;
+            });
+
+            $('#invoiceSearch').on('input', function () {
+                invoiceTable.search(this.value).draw();
+            });
+
+            $('#invoiceStatusFilter, #invoiceFromDate, #invoiceToDate').on('change', function () {
+                invoiceTable.draw();
+            });
+
+            $('#clearInvoiceFilters').on('click', function () {
+                $('#invoiceSearch').val('');
+                $('#invoiceStatusFilter').val('all');
+                $('#invoiceFromDate').val('');
+                $('#invoiceToDate').val('');
+                invoiceTable.search('').draw();
+            });
+        });
+    </script>
+}

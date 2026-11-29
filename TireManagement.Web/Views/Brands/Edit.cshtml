@@ -1,0 +1,59 @@
+@model UpdateBrandDto
+
+@{ ViewData["Title"] = SharedLocalizer["Edit"]; }
+
+<div class="tm-form-card">
+    <div class="tm-form-header">
+        <h2><i class="fa-solid fa-pen-to-square"></i> Edit Brand</h2>
+    </div>
+
+    <form asp-action="Edit" method="post" id="tmEditForm">
+        <input asp-for="Id" type="hidden" />
+        @Html.AntiForgeryToken()
+
+        <div class="tm-form-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Name" class="form-label tm-form-label">Brand Name <span class="tm-required">*</span></label>
+                    <input asp-for="Name" class="form-control tm-form-input" maxlength="200" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="CountryOfOrigin" class="form-label tm-form-label">Country of Origin</label>
+                    <input asp-for="CountryOfOrigin" class="form-control tm-form-input" maxlength="100" />
+                    <span asp-validation-for="CountryOfOrigin" class="text-danger"></span>
+                </div>
+                <div class="col-md-12 mb-0">
+                    <label class="tm-switch">
+                        <input asp-for="IsActive" />
+                        <span class="tm-switch-slider"></span>
+                        <span class="tm-switch-label">@SharedLocalizer["Active"]</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="tm-form-footer">
+            <a asp-action="Index" class="tm-btn-cancel">@SharedLocalizer["Cancel"]</a>
+            <button type="submit" class="tm-btn-save" id="tmSaveBtn"><i class="fa-solid fa-check"></i> @SharedLocalizer["Save"]</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var form = document.getElementById('tmEditForm');
+            var btn = document.getElementById('tmSaveBtn');
+            if (!form || !btn) return;
+            form.addEventListener('submit', function () {
+                if ($(form).valid()) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+                }
+            });
+        })();
+    </script>
+}

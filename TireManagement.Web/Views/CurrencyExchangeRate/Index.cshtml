@@ -1,0 +1,266 @@
+@model IEnumerable<CurrencyExchangeRateDto>
+
+@{
+    ViewData["Title"] = SharedLocalizer["ExchangeRates"];
+}
+
+<div class="tm-page-header">
+    <h1>
+        <i class="fa-solid fa-chart-line"></i>
+        @SharedLocalizer["ExchangeRates"]
+    </h1>
+
+    <button type="button"
+            class="tm-btn-accent"
+            data-bs-toggle="modal"
+            data-bs-target="#createModal">
+        <i class="fa-solid fa-plus"></i>
+        @SharedLocalizer["NewExchangeRate"]
+    </button>
+</div>
+
+<div class="tm-toolbar">
+    <div class="tm-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="rateSearch"
+               type="search"
+               placeholder="Search exchange rates..." />
+    </div>
+</div>
+
+<div class="tm-table-card">
+    <div class="table-responsive">
+        <table id="rateTable" class="tm-table" style="width: 100%">
+            <thead>
+                <tr>
+                    <th>@SharedLocalizer["Date"]</th>
+                    <th>@SharedLocalizer["Currency"]</th>
+                    <th>@SharedLocalizer["Rate"]</th>
+                    <th>@SharedLocalizer["Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var rate in Model)
+                {
+                    <tr data-id="@rate.Id"
+                        data-name="@rate.CurrencyCode - @rate.RateDate.ToString("yyyy-MM-dd")"
+                        data-currency-id="@rate.CurrencyId"
+                        data-date="@rate.RateDate.ToString("yyyy-MM-dd")"
+                        data-rate="@rate.Rate">
+                        <td data-order="@rate.RateDate.ToString("yyyy-MM-dd")">
+                            @rate.RateDate.ToString("yyyy-MM-dd")
+                        </td>
+                        <td>
+                            <strong>@rate.CurrencyCode</strong>
+                            -
+                            @rate.CurrencyNameEn
+                        </td>
+                        <td>@rate.Rate.ToString("N8")</td>
+                        <td class="tm-col-actions">
+                            <div class="dropdown tm-action-menu">
+                                <button type="button"
+                                        class="tm-action-menu-toggle"
+                                        data-bs-toggle="dropdown">
+                                    <i class="fa-solid fa-ellipsis-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <button type="button" class="dropdown-item edit-item">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                            @SharedLocalizer["Edit"]
+                                        </button>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <button type="button" class="dropdown-item text-danger delete-item">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                            @SharedLocalizer["Delete"]
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade tm-modal" id="createModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-chart-line"></i>
+                    @SharedLocalizer["NewExchangeRate"]
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label for="createCurrencyId" class="tm-form-label">
+                                @SharedLocalizer["Currency"]
+                                <span class="tm-required">*</span>
+                            </label>
+                            <select id="createCurrencyId"
+                                    name="CurrencyId"
+                                    asp-items="ViewBag.Currencies"
+                                    class="form-select tm-form-input"
+                                    required>
+                                <option value="">@SharedLocalizer["Select"]</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="createRateDate" class="tm-form-label">
+                                @SharedLocalizer["Date"]
+                                <span class="tm-required">*</span>
+                            </label>
+                            <input id="createRateDate"
+                                   name="RateDate"
+                                   type="date"
+                                   class="form-control tm-form-input"
+                                   value="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                   required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="createRate" class="tm-form-label">
+                                @SharedLocalizer["Rate"]
+                                <span class="tm-required">*</span>
+                            </label>
+                            <input id="createRate"
+                                   name="Rate"
+                                   type="number"
+                                   step="0.00000001"
+                                   min="0.00000001"
+                                   class="form-control tm-form-input"
+                                   required />
+                            <div class="form-text">
+                                @SharedLocalizer["RateDescription"]
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">
+                        @SharedLocalizer["Cancel"]
+                    </button>
+                    <button type="submit" class="tm-btn-save">
+                        <i class="fa-solid fa-check"></i>
+                        @SharedLocalizer["Save"]
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade tm-modal" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    @SharedLocalizer["Edit"] @SharedLocalizer["ExchangeRates"]
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input id="editId" name="Id" type="hidden" />
+
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label for="editCurrencyId" class="tm-form-label">
+                                @SharedLocalizer["Currency"]
+                                <span class="tm-required">*</span>
+                            </label>
+                            <select id="editCurrencyId"
+                                    name="CurrencyId"
+                                    asp-items="ViewBag.Currencies"
+                                    class="form-select tm-form-input"
+                                    required>
+                                <option value="">@SharedLocalizer["Select"]</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="editRateDate" class="tm-form-label">
+                                @SharedLocalizer["Date"]
+                                <span class="tm-required">*</span>
+                            </label>
+                            <input id="editRateDate"
+                                   name="RateDate"
+                                   type="date"
+                                   class="form-control tm-form-input"
+                                   required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="editRate" class="tm-form-label">
+                                @SharedLocalizer["Rate"]
+                                <span class="tm-required">*</span>
+                            </label>
+                            <input id="editRate"
+                                   name="Rate"
+                                   type="number"
+                                   step="0.00000001"
+                                   min="0.00000001"
+                                   class="form-control tm-form-input"
+                                   required />
+                            <div class="form-text">
+                                @SharedLocalizer["RateDescription"]
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">
+                        @SharedLocalizer["Cancel"]
+                    </button>
+                    <button type="submit" class="tm-btn-save">
+                        <i class="fa-solid fa-check"></i>
+                        @SharedLocalizer["Save"]
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<partial name="_MasterDataDeleteModal" />
+
+@section Scripts {
+    <script>
+        tmInitializeMasterData({
+            table: '#rateTable',
+            search: '#rateSearch',
+            plural: 'Exchange rates',
+            actionColumn: 3,
+            editSelector: '.edit-item',
+            deleteSelector: '.delete-item',
+            deleteUrl: '@Url.Action("Delete", "CurrencyExchangeRate")',
+            onEdit: function (row) {
+                $('#editId').val(row.data('id'));
+                $('#editCurrencyId').val(row.data('currency-id'));
+                $('#editRateDate').val(row.data('date'));
+                $('#editRate').val(row.data('rate'));
+
+                bootstrap.Modal.getOrCreateInstance(
+                    document.getElementById('editModal')
+                ).show();
+            }
+        });
+    </script>
+}

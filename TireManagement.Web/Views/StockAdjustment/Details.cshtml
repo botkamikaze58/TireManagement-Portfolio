@@ -1,0 +1,238 @@
+@model StockAdjustment
+
+@using System.Globalization
+
+
+@{
+    ViewData["Title"] =
+        SharedLocalizer["AdjustmentDetails"];
+
+    var isArabic =
+        CultureInfo.CurrentUICulture.Name
+            .StartsWith("ar");
+}
+
+<div class="card shadow-sm">
+
+    <div class="card-header">
+
+        <div class="d-flex justify-content-between">
+
+            <h4>
+
+                <i class="fa-solid fa-sliders"></i>
+
+                @SharedLocalizer["AdjustmentDetails"]
+
+                -
+                @Model.AdjustmentNumber
+
+            </h4>
+
+            <a asp-action="Index"
+               class="btn btn-secondary">
+
+                @SharedLocalizer["Back"]
+
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="card-body">
+
+        <div class="row mb-4">
+
+            <div class="col-md-4">
+
+                <strong>
+                    @SharedLocalizer["Date"]
+                </strong>
+
+                <div>
+                    @Model.AdjustmentDate
+                        .ToLocalTime()
+                        .ToString("yyyy-MM-dd HH:mm")
+                </div>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <strong>
+                    @SharedLocalizer["Warehouse"]
+                </strong>
+
+                <div>
+
+                    @(isArabic
+                        ? Model.Warehouse.NameAr
+                        : Model.Warehouse.NameEn)
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <table class="table table-bordered">
+
+            <thead class="table-light">
+
+                <tr>
+
+                    <th>
+                        @SharedLocalizer["Product"]
+                    </th>
+
+                    <th>
+                        @SharedLocalizer["SystemQuantity"]
+                    </th>
+
+                    <th>
+                        @SharedLocalizer["ActualQuantity"]
+                    </th>
+
+                    <th>
+                        @SharedLocalizer["Difference"]
+                    </th>
+
+                    <th>
+                        @SharedLocalizer["UnitCost"]
+                    </th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @foreach (var item in Model.Details)
+                {
+                    <tr>
+
+                        <td>
+
+                            @(isArabic
+                                ? item.Product.NameAr
+                                : item.Product.NameEn)
+
+                        </td>
+
+                        <td>
+                            @item.SystemQuantity.ToString("N3")
+                        </td>
+
+                        <td>
+                            @item.ActualQuantity.ToString("N3")
+                        </td>
+
+                        <td>
+
+                            @if (item.DifferenceQuantity > 0)
+                            {
+                                <span class="text-success fw-bold">
+
+                                    +@item.DifferenceQuantity
+                                        .ToString("N3")
+
+                                </span>
+                            }
+                            else if (item.DifferenceQuantity < 0)
+                            {
+                                <span class="text-danger fw-bold">
+
+                                    @item.DifferenceQuantity
+                                        .ToString("N3")
+
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">
+                                    0.000
+                                </span>
+                            }
+
+                        </td>
+
+                        <td>
+                            @item.UnitCost.ToString("N2")
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Notes))
+        {
+            <div class="alert alert-secondary">
+
+                <strong>
+                    @SharedLocalizer["Notes"]:
+                </strong>
+
+                @Model.Notes
+
+            </div>
+        }
+
+        @if (Model.Status ==
+             StockAdjustmentStatus.Draft)
+        {
+            <div class="mt-4">
+
+                <form asp-action="Post"
+                      method="post"
+                      class="d-inline">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="id"
+                           value="@Model.Id" />
+
+                    <button type="submit"
+                            class="btn btn-success"
+                            onclick="return confirm('@SharedLocalizer["ConfirmPost"]');">
+
+                        <i class="fa-solid fa-check"></i>
+
+                        @SharedLocalizer["Post"]
+
+                    </button>
+
+                </form>
+
+                <form asp-action="Cancel"
+                      method="post"
+                      class="d-inline">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="id"
+                           value="@Model.Id" />
+
+                    <button type="submit"
+                            class="btn btn-danger"
+                            onclick="return confirm('@SharedLocalizer["ConfirmCancel"]');">
+
+                        <i class="fa-solid fa-ban"></i>
+
+                        @SharedLocalizer["CancelAdjustment"]
+
+                    </button>
+
+                </form>
+
+            </div>
+        }
+
+    </div>
+
+</div>

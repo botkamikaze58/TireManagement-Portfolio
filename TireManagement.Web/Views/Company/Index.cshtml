@@ -1,0 +1,299 @@
+@model IEnumerable<TireManagement.BLL.VModels.Company.CompanyDto>
+@using System.Globalization
+
+@{
+    ViewData["Title"] = SharedLocalizer["Company"];
+    var isArabic = CultureInfo.CurrentUICulture.Name.StartsWith("ar");
+}
+
+<div class="tm-page-header">
+    <h1><i class="fa-solid fa-building"></i> @SharedLocalizer["Company"]</h1>
+    @if (!Model.Any())
+    {
+        <button type="button" class="tm-btn-accent" data-bs-toggle="modal" data-bs-target="#createModal">
+            <i class="fa-solid fa-plus"></i> @SharedLocalizer["NewCompany"]
+        </button>
+    }
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="alert">@success</div>
+}
+
+<div class="tm-toolbar">
+    <div class="tm-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="masterSearch" type="search" placeholder="Search company..." />
+    </div>
+    <select id="masterStatus" class="tm-filter-select">
+        <option value="all">All Status</option>
+        <option value="active">@SharedLocalizer["Active"]</option>
+        <option value="inactive">@SharedLocalizer["Inactive"]</option>
+    </select>
+</div>
+
+<div class="tm-table-card">
+    <div class="table-responsive">
+        <table id="masterTable" class="tm-table" style="width: 100%">
+            <thead>
+                <tr>
+                    <th>@SharedLocalizer["Name"]</th>
+                    <th>@SharedLocalizer["TaxNumber"]</th>
+                    <th>@SharedLocalizer["CommercialRegistration"]</th>
+                    <th>@SharedLocalizer["Phone"]</th>
+                    <th>@SharedLocalizer["BaseCurrency"]</th>
+                    <th>@SharedLocalizer["Status"]</th>
+                    <th>@SharedLocalizer["Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var company in Model)
+                {
+                    <tr data-id="@company.Id"
+                        data-name="@company.NameEn"
+                        data-name-en="@company.NameEn"
+                        data-name-ar="@company.NameAr"
+                        data-tax-number="@company.TaxNumber"
+                        data-commercial-registration="@company.CommercialRegistration"
+                        data-phone="@company.Phone"
+                        data-secondphone="@company.SecondPhone"
+                        data-fax="@company.Fax"
+                        data-businessactivity="@company.BusinessActivity"
+
+                        data-email="@company.Email"
+                        data-address-en="@company.AddressEn"
+                        data-address-ar="@company.AddressAr"
+                        data-base-currency-id="@company.BaseCurrencyId"
+                        data-active="@company.IsActive.ToString().ToLowerInvariant()"
+                        data-status="@(company.IsActive ? "active" : "inactive")">
+                        <td>
+                            <div class="fw-semibold">@(isArabic ? company.NameAr : company.NameEn)</div>
+                            <small class="text-muted">@company.BaseCurrencyNameEn</small>
+                        </td>
+                        <td>@(company.TaxNumber ?? "—")</td>
+                        <td>@(company.CommercialRegistration ?? "—")</td>
+                        <td>@(company.Phone ?? "—")</td>
+                        <td><span class="tm-col-code">@company.BaseCurrencyCode</span></td>
+                        <td>
+                            @if (company.IsActive)
+                            {
+                                <span class="tm-badge tm-badge-active"><span class="tm-badge-dot"></span> @SharedLocalizer["Active"]</span>
+                            }
+                            else
+                            {
+                                <span class="tm-badge tm-badge-inactive"><span class="tm-badge-dot"></span> @SharedLocalizer["Inactive"]</span>
+                            }
+                        </td>
+                        <td class="tm-col-actions">
+                            <div class="dropdown tm-action-menu">
+                                <button type="button" class="tm-action-menu-toggle" data-bs-toggle="dropdown">
+                                    <i class="fa-solid fa-ellipsis-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <button type="button" class="dropdown-item edit-item">
+                                            <i class="fa-solid fa-pen-to-square"></i> @SharedLocalizer["Edit"]
+                                        </button>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <button type="button" class="dropdown-item text-danger delete-item">
+                                            <i class="fa-solid fa-trash-can"></i> @SharedLocalizer["Delete"]
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade tm-modal" id="createModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-building"></i> @SharedLocalizer["NewCompany"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="tm-form-label" for="createNameEn">@SharedLocalizer["NameEn"] <span class="tm-required">*</span></label>
+                            <input id="createNameEn" name="NameEn" class="form-control tm-form-input" maxlength="200" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label" for="createNameAr">@SharedLocalizer["NameAr"] <span class="tm-required">*</span></label>
+                            <input id="createNameAr" name="NameAr" class="form-control tm-form-input" maxlength="200" dir="rtl" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label" for="createBaseCurrencyId">@SharedLocalizer["BaseCurrency"] <span class="tm-required">*</span></label>
+                            <select id="createBaseCurrencyId" name="BaseCurrencyId" asp-items="ViewBag.Currencies" class="form-select tm-form-input" required>
+                                <option value="">@SharedLocalizer["Select"]</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="tm-form-label" for="createTaxNumber">@SharedLocalizer["TaxNumber"]</label>
+                            <input id="createTaxNumber" name="TaxNumber" class="form-control tm-form-input" maxlength="50" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="tm-form-label" for="createCommercialRegistration">@SharedLocalizer["CommercialRegistration"]</label>
+                            <input id="createCommercialRegistration" name="CommercialRegistration" class="form-control tm-form-input" maxlength="50" />
+                        </div>
+                                                <div class="col-md-4">
+                            <label class="tm-form-label" for="createSecondPhone">Second phone</label>
+                            <input id="createSecondPhone" name="SecondPhone" class="form-control tm-form-input" maxlength="30" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label" for="createFax">Fax</label>
+                            <input id="createFax" name="Fax" class="form-control tm-form-input" maxlength="30" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label" for="createBusinessActivity">Business activity</label>
+                            <input id="createBusinessActivity" name="BusinessActivity" class="form-control tm-form-input" maxlength="200" />
+                        </div>
+<div class="col-md-3">
+                            <label class="tm-form-label" for="createPhone">@SharedLocalizer["Phone"]</label>
+                            <input id="createPhone" name="Phone" class="form-control tm-form-input" maxlength="30" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="tm-form-label" for="createEmail">@SharedLocalizer["Email"]</label>
+                            <input id="createEmail" name="Email" type="email" class="form-control tm-form-input" maxlength="150" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="tm-form-label" for="createAddressEn">@SharedLocalizer["AddressEnglish"]</label>
+                            <textarea id="createAddressEn" name="AddressEn" class="form-control tm-form-input" maxlength="500" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="tm-form-label" for="createAddressAr">@SharedLocalizer["AddressArabic"]</label>
+                            <textarea id="createAddressAr" name="AddressAr" class="form-control tm-form-input" maxlength="500" dir="rtl" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">@SharedLocalizer["Cancel"]</button>
+                    <button type="submit" class="tm-btn-save"><i class="fa-solid fa-check"></i> @SharedLocalizer["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade tm-modal" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-pen-to-square"></i> @SharedLocalizer["Edit"] @SharedLocalizer["Company"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input id="editId" name="Id" type="hidden" />
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="tm-form-label" for="editNameEn">@SharedLocalizer["NameEn"] <span class="tm-required">*</span></label>
+                            <input id="editNameEn" name="NameEn" class="form-control tm-form-input" maxlength="200" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label" for="editNameAr">@SharedLocalizer["NameAr"] <span class="tm-required">*</span></label>
+                            <input id="editNameAr" name="NameAr" class="form-control tm-form-input" maxlength="200" dir="rtl" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label" for="editBaseCurrencyId">@SharedLocalizer["BaseCurrency"] <span class="tm-required">*</span></label>
+                            <select id="editBaseCurrencyId" name="BaseCurrencyId" asp-items="ViewBag.Currencies" class="form-select tm-form-input" required>
+                                <option value="">@SharedLocalizer["Select"]</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="tm-form-label" for="editTaxNumber">@SharedLocalizer["TaxNumber"]</label>
+                            <input id="editTaxNumber" name="TaxNumber" class="form-control tm-form-input" maxlength="50" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="tm-form-label" for="editCommercialRegistration">@SharedLocalizer["CommercialRegistration"]</label>
+                            <input id="editCommercialRegistration" name="CommercialRegistration" class="form-control tm-form-input" maxlength="50" />
+                        </div>
+                                                <div class="col-md-4">
+                            <label class="tm-form-label" for="editSecondPhone">Second phone</label>
+                            <input id="editSecondPhone" name="SecondPhone" class="form-control tm-form-input" maxlength="30" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label" for="editFax">Fax</label>
+                            <input id="editFax" name="Fax" class="form-control tm-form-input" maxlength="30" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label" for="editBusinessActivity">Business activity</label>
+                            <input id="editBusinessActivity" name="BusinessActivity" class="form-control tm-form-input" maxlength="200" />
+                        </div>
+<div class="col-md-3">
+                            <label class="tm-form-label" for="editPhone">@SharedLocalizer["Phone"]</label>
+                            <input id="editPhone" name="Phone" class="form-control tm-form-input" maxlength="30" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="tm-form-label" for="editEmail">@SharedLocalizer["Email"]</label>
+                            <input id="editEmail" name="Email" type="email" class="form-control tm-form-input" maxlength="150" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="tm-form-label" for="editAddressEn">@SharedLocalizer["AddressEnglish"]</label>
+                            <textarea id="editAddressEn" name="AddressEn" class="form-control tm-form-input" maxlength="500" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="tm-form-label" for="editAddressAr">@SharedLocalizer["AddressArabic"]</label>
+                            <textarea id="editAddressAr" name="AddressAr" class="form-control tm-form-input" maxlength="500" dir="rtl" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">@SharedLocalizer["Cancel"]</button>
+                    <button type="submit" class="tm-btn-save"><i class="fa-solid fa-check"></i> @SharedLocalizer["Save"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<partial name="_MasterDataDeleteModal" />
+
+@section Scripts {
+    <script>
+        tmInitializeMasterData({
+            table: '#masterTable',
+            search: '#masterSearch',
+            statusFilter: '#masterStatus',
+            plural: 'Company',
+            actionColumn: 6,
+            editSelector: '.edit-item',
+            deleteSelector: '.delete-item',
+            deleteUrl: '@Url.Action("Delete", "Company")',
+            onEdit: function (row) {
+                $('#editId').val(row.data('id'));
+                $('#editNameEn').val(row.data('name-en'));
+                $('#editNameAr').val(row.data('name-ar'));
+                $('#editTaxNumber').val(row.data('tax-number'));
+                $('#editCommercialRegistration').val(row.data('commercial-registration'));
+                $('#editPhone').val(row.data('phone'));
+                $('#editSecondPhone').val(row.data('secondphone'));
+                $('#editFax').val(row.data('fax'));
+                $('#editBusinessActivity').val(row.data('businessactivity'));
+
+                $('#editEmail').val(row.data('email'));
+                $('#editAddressEn').val(row.data('address-en'));
+                $('#editAddressAr').val(row.data('address-ar'));
+                $('#editBaseCurrencyId').val(row.data('base-currency-id'));
+
+                bootstrap.Modal
+                    .getOrCreateInstance(document.getElementById('editModal'))
+                    .show();
+            }
+        });
+    </script>
+}

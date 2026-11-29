@@ -1,0 +1,404 @@
+@model TireManagement.BLL.VModels.Sales.SalesInvoiceDto
+
+@using System.Globalization
+
+
+@{
+    ViewData["Title"] =
+        SharedLocalizer["SalesInvoice"];
+
+    var isArabic =
+        CultureInfo.CurrentUICulture.Name
+            .StartsWith("ar");
+}
+
+<div class="mb-3 text-end"><a asp-action="Print" asp-route-id="@Model.Id" target="_blank" class="btn btn-primary">Print / Proforma</a></div>
+@if (!string.IsNullOrWhiteSpace(Model.WarrantyTerms))
+{
+    <div class="tm-table-card p-3 mb-3"><strong>Warranty:</strong> @Model.WarrantyTerms</div>
+}
+<div class="card shadow-sm">
+
+    <div class="card-header">
+
+        <div class="d-flex justify-content-between align-items-center">
+
+            <h4 class="mb-0">
+
+                <i class="fa-solid fa-file-invoice"></i>
+
+                @SharedLocalizer["SalesInvoice"]
+
+                <span class="text-muted">
+                    #@Model.InvoiceNumber
+                </span>
+
+            </h4>
+
+            <div>
+
+                @switch (Model.Status)
+                {
+                    case SalesInvoiceStatus.Draft:
+
+                        <span class="badge bg-warning text-dark">
+                            @(Model.IsProforma ? "Proforma (draft)" : SharedLocalizer["Draft"].Value)
+                        </span>
+
+                        break;
+
+                    case SalesInvoiceStatus.Posted:
+
+                        <span class="badge bg-success">
+                            @SharedLocalizer["Posted"]
+                        </span>
+
+                        break;
+
+                    case SalesInvoiceStatus.Cancelled:
+
+                        <span class="badge bg-danger">
+                            @SharedLocalizer["Cancelled"]
+                        </span>
+
+                        break;
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card-body">
+
+        <!-- Header -->
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-3">
+
+                <label class="form-label text-muted">
+                    @SharedLocalizer["InvoiceNumber"]
+                </label>
+
+                <div class="fw-bold">
+                    @Model.InvoiceNumber
+                </div>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label text-muted">
+                    @SharedLocalizer["InvoiceDate"]
+                </label>
+
+                <div>
+                    @Model.InvoiceDate.ToString("yyyy-MM-dd")
+                </div>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label text-muted">
+                    @SharedLocalizer["Customer"]
+                </label>
+
+                <div>
+                    @Model.CustomerNameEn
+                </div>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label text-muted">
+                    @SharedLocalizer["Currency"]
+                </label>
+
+                <div>
+                    @Model.CurrencyCode
+                </div>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label text-muted">
+                    @SharedLocalizer["Company"]
+                </label>
+
+                <div>
+                    @Model.CompanyName
+                </div>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label text-muted">
+                    @SharedLocalizer["Warehouse"]
+                </label>
+
+                <div>
+                    @string.Join(", ", Model.Details.Select(line => line.WarehouseName).Distinct())
+                </div>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label text-muted">
+                    @SharedLocalizer["ExchangeRate"]
+                </label>
+
+                <div>
+                    @Model.ExchangeRate.ToString("N6")
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Details -->
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered">
+
+                <thead class="table-light">
+
+                    <tr>
+
+                        <th>
+                            @SharedLocalizer["Product"]
+                        </th>
+
+                        <th>
+                            @SharedLocalizer["Quantity"]
+                        </th>
+
+                        <th>
+                            @SharedLocalizer["UnitCost"]
+                        </th>
+
+                        <th>
+                            @SharedLocalizer["Discount"]
+                        </th>
+
+                        <th>
+                            @SharedLocalizer["Total"]
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @foreach (var item in Model.Details)
+                    {
+                        <tr>
+
+                            <td>
+
+                                <strong>
+                                    @item.ProductCode
+                                </strong>
+
+                                <br />
+
+                                @(isArabic
+                                                            ? item.ProductNameAr
+                                                            : item.ProductNameEn)
+                                <div class="text-muted">@SharedLocalizer["Warehouse"]: @item.WarehouseName</div>
+
+                        </td>
+
+                            <td>
+                                @item.Quantity.ToString("N2")
+                            </td>
+
+                            <td>
+                                @item.UnitPrice.ToString("N2")
+                            </td>
+
+                            <td>
+                                @item.DiscountAmount.ToString("N2")
+                            </td>
+
+                            <td>
+                                <strong>
+                                    @((item.Total - item.TaxAmount).ToString("N2"))
+                                </strong>
+                            </td>
+
+                        </tr>
+                                        }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- Totals -->
+
+        <div class="row justify-content-end">
+
+            <div class="col-md-5">
+
+                <table class="table">
+
+                    <tr>
+
+                        <td>
+                            @SharedLocalizer["Subtotal"]
+                        </td>
+
+                        <td class="text-end">
+                            @Model.SubTotal.ToString("N2")
+                            @Model.CurrencyCode
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td>
+                            @SharedLocalizer["Discount"]
+                        </td>
+
+                        <td class="text-end">
+                            @Model.DiscountAmount.ToString("N2")
+                            @Model.CurrencyCode
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td>
+                            @SharedLocalizer["Tax"]
+                        </td>
+
+                        <td class="text-end">
+                            @Model.TaxAmount.ToString("N2") (@Model.TaxPercent.ToString("0.######")%)
+                            @Model.CurrencyCode
+                        </td>
+
+                    </tr>
+
+                    <tr class="table-primary">
+
+                        <th>
+                            @SharedLocalizer["GrandTotal"]
+                        </th>
+
+                        <th class="text-end">
+
+                            @Model.GrandTotal.ToString("N2")
+                            @Model.CurrencyCode
+
+                        </th>
+
+                    </tr>
+
+                    <tr>
+
+                        <td>
+                            @SharedLocalizer["PaidAmount"]
+                        </td>
+
+                        <td class="text-end">
+                            @Model.PaidAmount.ToString("N2")
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <th>
+                            @SharedLocalizer["Balance"]
+                        </th>
+
+                        <th class="text-end">
+                            @Model.BalanceAmount.ToString("N2")
+                        </th>
+
+                    </tr>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <hr />
+
+        <!-- Actions -->
+
+        <div class="d-flex gap-2">
+
+            @if (Model.Status == SalesInvoiceStatus.Draft)
+            {
+                <form asp-action="Post"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="id"
+                           value="@Model.Id" />
+
+                    <button type="submit"
+                            class="btn btn-success"
+                            onclick="return confirm('@SharedLocalizer["ConfirmPost"]');">
+
+                        <i class="fa-solid fa-check"></i>
+
+                        @SharedLocalizer["Post"]
+
+                    </button>
+
+                </form>
+            }
+
+            @if (Model.Status != SalesInvoiceStatus.Cancelled)
+            {
+                <form asp-action="Cancel"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="id"
+                           value="@Model.Id" />
+
+                    <button type="submit"
+                            class="btn btn-danger"
+                            onclick="return confirm('@SharedLocalizer["ConfirmCancelInvoice"]');">
+
+                        <i class="fa-solid fa-ban"></i>
+
+                        @SharedLocalizer["CancelInvoice"]
+
+                    </button>
+
+                </form>
+            }
+
+            <a asp-action="Index"
+               class="btn btn-secondary">
+
+                @SharedLocalizer["Back"]
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>

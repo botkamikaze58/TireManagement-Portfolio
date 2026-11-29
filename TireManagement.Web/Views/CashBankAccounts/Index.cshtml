@@ -1,0 +1,141 @@
+@model List<TireManagement.BLL.VModels.Finance.CashBankAccountDto>
+@using TireManagement.BLL.VModels.Finance
+@using TireManagement.DAL.Entities.Finance
+@{
+    ViewData["Title"] = "Cash & Banks";
+    var form = ViewBag.Form as CreateCashBankAccountDto;
+    var edit = form as UpdateCashBankAccountDto;
+    var setupError = ViewBag.SetupError as string;
+}
+
+<div class="tm-page-header d-flex justify-content-between align-items-center">
+    <h1><i class="fa-solid fa-wallet"></i> Cash & Banks</h1>
+    @if (setupError == null)
+    {
+        <a asp-action="Create" class="tm-btn-accent"><i class="fa-solid fa-plus"></i> Add account</a>
+    }
+</div>
+@if (setupError != null)
+{
+    <div class="alert alert-warning">
+        @setupError
+        <a asp-controller="Company" asp-action="Index">Open Company settings</a>
+    </div>
+}
+else
+{
+    <div class="alert alert-info">Balances include confirmed finance transactions only. Drafts are excluded. Each balance is shown in the account's currency.</div>
+    <div class="tm-toolbar mb-3">
+        <input id="accountSearch" class="form-control tm-form-input" placeholder="Search accounts…" aria-label="Search cash and bank accounts" />
+    </div>
+    <div class="tm-table-card table-responsive">
+        <table class="table tm-table" id="accountsTable">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Account name</th>
+                    <th>Type</th>
+                    <th>Currency</th>
+                    <th class="text-end">Balance</th>
+                    <th>Warehouse / bank</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var account in Model)
+                {
+                    <tr class="account-row">
+                        <td>@account.Code</td>
+                        <td>@account.Name</td>
+                        <td>@(account.AccountType == CashBankAccountType.WarehouseTreasury ? "Warehouse treasury" : "Shared bank account")</td>
+                        <td>@account.CurrencyCode</td>
+                        <td class="text-end">@account.Balance.ToString("#,##0.00##")</td>
+                        <td>@(account.AccountType == CashBankAccountType.WarehouseTreasury ? account.WarehouseName : account.BankName)</td>
+                        <td><span class="badge @(account.IsActive ? "bg-success" : "bg-secondary")">@(account.IsActive ? "Active" : "Inactive")</span></td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@account.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Delete this cash or bank account?');">
+                                <input name="id" value="@account.Id" type="hidden" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                <tr id="noAccounts" hidden="@(Model.Count > 0)">
+                    <td colspan="8" class="text-center text-muted p-4">No accounts found.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (form != null)
+{
+    <div class="modal fade tm-modal" id="accountModal" tabindex="-1" aria-labelledby="accountModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <form asp-action="@(edit == null ? "Create" : "Edit")" method="post">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="accountModalTitle">@(edit == null ? "Add cash or bank account" : "Edit cash or bank account")</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        @if (edit != null)
+                        {
+                            <input name="Id" value="@edit.Id" type="hidden" />
+                        }
+                        <partial name="_Form" model="form" />
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="tm-btn-save"><i class="fa-solid fa-check"></i> Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('accountSearch')?.addEventListener('input', function () {
+            const search = this.value.trim().toLowerCase();
+            let visibleCount = 0;
+            document.querySelectorAll('.account-row').forEach(function (row) {
+                row.hidden = !row.textContent.toLowerCase().includes(search);
+                if (!row.hidden) visibleCount++;
+            });
+            document.getElementById('noAccounts').hidden = visibleCount > 0;
+        });
+
+        const accountModal = document.getElementById('accountModal');
+        if (accountModal) {
+            const accountType = document.getElementById('AccountType');
+            const warehouse = document.getElementById('WarehouseId');
+            const bankName = document.getElementById('BankName');
+            const bankNumber = document.getElementById('BankAccountNumber');
+
+            function updateAccountFields() {
+                const isTreasury = accountType.value === '@((int)CashBankAccountType.WarehouseTreasury)';
+                const isBank = accountType.value === '@((int)CashBankAccountType.BankAccount)';
+                document.getElementById('treasuryFields').hidden = !isTreasury;
+                warehouse.disabled = !isTreasury;
+                warehouse.required = isTreasury;
+                document.querySelectorAll('.bank-fields').forEach(field => field.hidden = !isBank);
+                bankName.disabled = !isBank;
+                bankNumber.disabled = !isBank;
+                bankName.required = isBank;
+            }
+
+            accountType.addEventListener('change', updateAccountFields);
+            updateAccountFields();
+            document.body.appendChild(accountModal);
+            new bootstrap.Modal(accountModal).show();
+            accountModal.addEventListener('hidden.bs.modal', function () {
+                window.location.assign('@Url.Action("Index", "CashBankAccounts")');
+            });
+        }
+    </script>
+}

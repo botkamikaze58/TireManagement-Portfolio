@@ -1,0 +1,385 @@
+@model IEnumerable<TireManagement.DAL.Entities.Suppliers.SupplierPayment>
+
+
+
+@{
+    ViewData["Title"] = SharedLocalizer["SupplierPayments"];
+}
+
+<div class="container-fluid">
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h3 class="mb-1">
+                <i class="fa-solid fa-money-bill-transfer me-2"></i>
+                @SharedLocalizer["SupplierPayments"]
+            </h3>
+
+            <small class="text-muted">
+                @SharedLocalizer["SupplierPaymentManagement"]
+            </small>
+        </div>
+
+        <a asp-action="Create"
+           class="btn btn-primary">
+
+            <i class="fa-solid fa-plus me-1"></i>
+
+            @SharedLocalizer["NewSupplierPayment"]
+
+        </a>
+
+    </div>
+
+
+    <!-- Messages -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+
+            <i class="fa-solid fa-circle-check me-1"></i>
+
+            @TempData["Success"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+
+        </div>
+    }
+
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+
+            <i class="fa-solid fa-circle-exclamation me-1"></i>
+
+            @TempData["Error"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+
+        </div>
+    }
+
+
+    <!-- Search / Filter -->
+
+    @* <div class="card shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+                        @SharedLocalizer["PaymentNumber"]
+                    </label>
+
+                    <input type="text"
+                           id="searchPaymentNumber"
+                           class="form-control"
+                           placeholder="@SharedLocalizer["Search"]" />
+
+                </div>
+
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+                        @SharedLocalizer["Supplier"]
+                    </label>
+
+                    <input type="text"
+                           id="searchSupplier"
+                           class="form-control"
+                           placeholder="@SharedLocalizer["Search"]" />
+
+                </div>
+
+
+                <div class="col-md-2">
+
+                    <label class="form-label">
+                        @SharedLocalizer["FromDate"]
+                    </label>
+
+                    <input type="date"
+                           id="fromDate"
+                           class="form-control" />
+
+                </div>
+
+
+                <div class="col-md-2">
+
+                    <label class="form-label">
+                        @SharedLocalizer["ToDate"]
+                    </label>
+
+                    <input type="date"
+                           id="toDate"
+                           class="form-control" />
+
+                </div>
+
+
+                <div class="col-md-2 d-flex align-items-end">
+
+                    <button type="button"
+                            id="btnClear"
+                            class="btn btn-secondary w-100">
+
+                        <i class="fa-solid fa-rotate-left me-1"></i>
+
+                        @SharedLocalizer["Clear"]
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div> *@
+
+
+    <!-- Payments Table -->
+
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table id="supplierPaymentsTable"
+                       class="table table-hover table-bordered align-middle">
+
+                    <thead class="table-light">
+
+                        <tr>
+
+                            <th>
+                                @SharedLocalizer["PaymentNumber"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["PaymentDate"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["Supplier"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["PaymentMethod"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["Currency"]
+                            </th>
+
+                            <th class="text-end">
+                                @SharedLocalizer["Amount"]
+                            </th>
+
+                            <th class="text-end">
+                                @SharedLocalizer["ExchangeRate"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["Status"]
+                            </th>
+
+                            <th class="text-center">
+                                @SharedLocalizer["Actions"]
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var payment in Model)
+                        {
+                            <tr>
+
+                                <td>
+                                    <strong>
+                                        @payment.PaymentNumber
+                                    </strong>
+                                </td>
+
+
+                                <td>
+                                    @payment.PaymentDate
+                                </td>
+
+
+                                <td>
+                                    @payment.Supplier?.NameEn
+                                </td>
+
+
+                                <td>
+                                    @SharedLocalizer[
+                                    payment.PaymentMethod.ToString()
+                                                                ]
+                            </td>
+
+
+                            <td>
+                                @payment.Currency?.Code
+                            </td>
+
+
+                            <td class="text-end">
+
+                                @payment.Amount
+
+                            </td>
+
+
+                            <td class="text-end">
+
+                                @payment.ExchangeRate
+
+                            </td>
+
+
+                            <td>
+
+                                @switch (payment.Status)
+                                    {
+                                        case SupplierPaymentStatus.Draft:
+
+                                            <span class="badge bg-warning text-dark">
+                                                @SharedLocalizer["Draft"]
+                                            </span>
+
+                                            break;
+
+                                        case SupplierPaymentStatus.Posted:
+
+                                            <span class="badge bg-success">
+                                                @SharedLocalizer["Posted"]
+                                            </span>
+
+                                            break;
+
+                                        case SupplierPaymentStatus.Cancelled:
+
+                                            <span class="badge bg-danger">
+                                                @SharedLocalizer["Cancelled"]
+                                            </span>
+
+                                            break;
+                                    }
+
+                                </td>
+
+
+                                <td class="text-center">
+
+                                    <a asp-action="Details"
+                                       asp-route-id="@payment.Id"
+                                       class="btn btn-sm btn-info"
+                                       title="@SharedLocalizer["Details"]">
+
+                                        <i class="fa-solid fa-eye"></i>
+
+                                    </a>
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+@section Scripts
+{
+    <script>
+
+        $(document).ready(function () {
+
+            const table =
+                $('#supplierPaymentsTable').DataTable({
+                    pageLength: 25,
+                    ordering: true,
+                    searching: true,
+                    responsive: true
+                });
+
+
+            // Payment Number
+
+            $('#searchPaymentNumber').on(
+                'keyup',
+                function () {
+
+                    table
+                        .column(0)
+                        .search(this.value)
+                        .draw();
+
+                }
+            );
+
+
+            // Supplier
+
+            $('#searchSupplier').on(
+                'keyup',
+                function () {
+
+                    table
+                        .column(2)
+                        .search(this.value)
+                        .draw();
+
+                }
+            );
+
+
+            // Clear
+
+            $('#btnClear').click(function () {
+
+                $('#searchPaymentNumber').val('');
+                $('#searchSupplier').val('');
+                $('#fromDate').val('');
+                $('#toDate').val('');
+
+                table
+                    .search('')
+                    .columns()
+                    .search('')
+                    .draw();
+
+            });
+
+        });
+
+    </script>
+}

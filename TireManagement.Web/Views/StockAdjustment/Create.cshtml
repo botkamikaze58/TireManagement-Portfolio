@@ -1,0 +1,420 @@
+@model StockAdjustmentDto
+
+
+
+@{
+    ViewData["Title"] =
+        SharedLocalizer["NewAdjustment"];
+}
+
+<div class="card shadow-sm">
+
+    <div class="card-header">
+
+        <h4 class="mb-0">
+
+            <i class="fa-solid fa-sliders"></i>
+
+            @SharedLocalizer["NewAdjustment"]
+
+        </h4>
+
+    </div>
+
+    <div class="card-body">
+
+        <form asp-action="Create"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="alert alert-danger">
+            </div>
+
+            <div class="row">
+
+                <div class="col-md-4">
+
+                    <label class="form-label">
+                        @SharedLocalizer["Date"]
+                    </label>
+
+                    <input asp-for="AdjustmentDate"
+                           type="datetime-local"
+                           class="form-control" />
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <label class="form-label">
+                        @SharedLocalizer["Warehouse"]
+                    </label>
+
+                    <select asp-for="WarehouseId"
+                            asp-items="ViewBag.Warehouses"
+                            class="form-select"
+                            id="warehouseId"
+                            required>
+
+                        <option value="">
+                            @SharedLocalizer["Select"]
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <hr />
+
+            <div class="d-flex justify-content-between mb-3">
+
+                <h5>
+                    @SharedLocalizer["AdjustmentDetails"]
+                </h5>
+
+                <button type="button"
+                        class="btn btn-success"
+                        id="btnAddRow">
+
+                    <i class="fa-solid fa-plus"></i>
+
+                    @SharedLocalizer["AddProduct"]
+
+                </button>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered"
+                       id="detailsTable">
+
+                    <thead class="table-light">
+
+                        <tr>
+
+                            <th>
+                                @SharedLocalizer["Product"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["SystemQuantity"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["ActualQuantity"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["Difference"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["UnitCost"]
+                            </th>
+
+                            <th>
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="detailsBody">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    @SharedLocalizer["Notes"]
+                </label>
+
+                <textarea asp-for="Notes"
+                          class="form-control"
+                          rows="3">
+                </textarea>
+
+            </div>
+
+            <div>
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    <i class="fa-solid fa-save"></i>
+
+                    @SharedLocalizer["Save"]
+
+                </button>
+
+                <a asp-action="Index"
+                   class="btn btn-secondary">
+
+                    @SharedLocalizer["Cancel"]
+
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+<script>
+
+let rowIndex = 0;
+
+const products =
+    @Html.Raw(
+        System.Text.Json.JsonSerializer.Serialize(
+            ViewBag.Products
+        )
+    );
+
+
+document
+    .getElementById("btnAddRow")
+    .addEventListener(
+        "click",
+        addRow
+    );
+
+
+function addRow()
+{
+    let options =
+        '<option value="">Select</option>';
+
+    products.forEach(function(product)
+    {
+        options +=
+            `<option value="${product.Id}">
+                ${product.Name}
+             </option>`;
+    });
+
+
+    const row = `
+        <tr>
+
+            <td>
+
+                <select
+                    name="Details[${rowIndex}].ProductId"
+                    class="form-select product-select"
+                    required>
+
+                    ${options}
+
+                </select>
+
+            </td>
+
+            <td>
+
+                <input
+                    type="number"
+                    class="form-control system-quantity"
+                    readonly />
+
+            </td>
+
+            <td>
+
+                <input
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    name="Details[${rowIndex}].ActualQuantity"
+                    class="form-control actual-quantity"
+                    required />
+
+            </td>
+
+            <td>
+
+                <input
+                    type="number"
+                    class="form-control difference"
+                    readonly />
+
+            </td>
+
+            <td>
+
+                <input
+                    type="number"
+                    step="0.0001"
+                    min="0"
+                    name="Details[${rowIndex}].UnitCost"
+                    class="form-control unit-cost" />
+
+            </td>
+
+            <td>
+
+                <button
+                    type="button"
+                    class="btn btn-danger btn-sm"
+                    onclick="removeRow(this)">
+
+                    <i class="fa-solid fa-trash"></i>
+
+                </button>
+
+            </td>
+
+        </tr>
+    `;
+
+
+    document
+        .getElementById("detailsBody")
+        .insertAdjacentHTML(
+            "beforeend",
+            row
+        );
+
+
+    const currentRow =
+        document
+            .getElementById("detailsBody")
+            .lastElementChild;
+
+
+    const productSelect =
+        currentRow.querySelector(
+            ".product-select"
+        );
+
+
+    productSelect.addEventListener(
+        "change",
+        function()
+        {
+            loadStock(
+                currentRow,
+                this.value
+            );
+        }
+    );
+
+
+    const actualInput =
+        currentRow.querySelector(
+            ".actual-quantity"
+        );
+
+
+    actualInput.addEventListener(
+        "input",
+        function()
+        {
+            calculateDifference(
+                currentRow
+            );
+        }
+    );
+
+
+    rowIndex++;
+}
+
+
+async function loadStock(row, productId)
+{
+    const warehouseId =
+        document.getElementById(
+            "warehouseId"
+        ).value;
+
+
+    if (!warehouseId ||
+        !productId)
+    {
+        row.querySelector(
+            ".system-quantity"
+        ).value = "";
+
+        return;
+    }
+
+
+    const response =
+        await fetch(
+            `/StockAdjustment/GetStock?warehouseId=${warehouseId}&productId=${productId}`
+        );
+
+
+    if (!response.ok)
+        return;
+
+
+    const data =
+        await response.json();
+
+
+    row.querySelector(
+        ".system-quantity"
+    ).value =
+        data.quantity;
+
+
+    row.querySelector(
+        ".unit-cost"
+    ).value =
+        data.averageCost;
+
+
+    calculateDifference(row);
+}
+
+
+function calculateDifference(row)
+{
+    const system =
+        parseFloat(
+            row.querySelector(
+                ".system-quantity"
+            ).value
+        ) || 0;
+
+
+    const actual =
+        parseFloat(
+            row.querySelector(
+                ".actual-quantity"
+            ).value
+        ) || 0;
+
+
+    row.querySelector(
+        ".difference"
+    ).value =
+        (actual - system)
+            .toFixed(3);
+}
+
+
+function removeRow(button)
+{
+    button
+        .closest("tr")
+        .remove();
+}
+
+</script>
+
+}

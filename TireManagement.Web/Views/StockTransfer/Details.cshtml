@@ -1,0 +1,35 @@
+@model StockTransferDto
+@{ ViewData["Title"] = "Transfer " + Model.TransferNumber; }
+<div class="tm-page-header d-flex justify-content-between align-items-center">
+    <h1>Warehouse transfer</h1><a asp-action="Index" class="btn btn-light">Back</a>
+</div>
+<div class="tm-table-card p-4 mb-3">
+    <div class="row g-3">
+        <div class="col-md-4"><small>Reference</small><strong class="d-block">@Model.TransferNumber</strong></div>
+        <div class="col-md-4"><small>Date</small><strong class="d-block">@Model.TransferDate.ToString("dd MMM yyyy")</strong></div>
+        <div class="col-md-4"><small>Status</small><strong class="d-block">@Model.Status</strong></div>
+        <div class="col-md-6"><small>Source</small><strong class="d-block">@Model.FromWarehouseName</strong></div>
+        <div class="col-md-6"><small>Destination</small><strong class="d-block">@Model.ToWarehouseName</strong></div>
+    </div>
+    <p class="mt-3">@Model.Notes</p>
+</div>
+<div class="tm-table-card table-responsive">
+    <table class="table tm-table"><thead><tr><th>Product</th><th class="text-end">Quantity</th><th>Stock history</th></tr></thead>
+        <tbody>
+        @foreach (var line in Model.Details)
+        {
+            <tr><td>@line.ProductCode — @line.ProductNameEn</td><td class="text-end">@line.Quantity.ToString("#,##0.###")</td>
+                <td><a asp-controller="Inventory" asp-action="Card" asp-route-warehouseId="@Model.FromWarehouseId" asp-route-productId="@line.ProductId">Source</a> · <a asp-controller="Inventory" asp-action="Card" asp-route-warehouseId="@Model.ToWarehouseId" asp-route-productId="@line.ProductId">Destination</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+@if (Model.Status == StockTransferStatus.Draft)
+{
+    <p class="text-muted mt-3">Posting moves stock immediately between these warehouses. A draft has no effect on stock.</p>
+    <div class="d-flex gap-2">
+        <form asp-action="Post" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Post this transfer and move stock now?');"><button class="btn btn-primary">Post transfer</button></form>
+        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Cancel this draft?');"><button class="btn btn-outline-danger">Cancel draft</button></form>
+    </div>
+}

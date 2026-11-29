@@ -1,0 +1,42 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@model IEnumerable<BrandDto>
+@{ ViewData["Title"] = "Brands"; }
+
+@{
+    var x = TempData["Error"];
+}
+
+<div class="tm-page-header">
+    <h1><i class="fa-solid fa-tags"></i> Brands</h1>
+    <button type="button" class="tm-btn-accent" data-bs-toggle="modal" data-bs-target="#createModal"><i class="fa-solid fa-plus"></i> @SharedLocalizer["AddNew"]</button>
+</div>
+<div class="tm-toolbar">
+    <div class="tm-search"><i class="fa-solid fa-magnifying-glass"></i><input id="masterSearch" type="search" placeholder="Search brands..." /></div>
+    <select id="masterStatus" class="tm-filter-select"><option value="all">All Status</option><option value="active">@SharedLocalizer["Active"]</option><option value="inactive">Inactive</option></select>
+</div>
+<div class="tm-table-card"><div class="table-responsive">
+    <table id="masterTable" class="tm-table" style="width:100%"><thead><tr><th>Brand Name</th><th>Country of Origin</th><th>@SharedLocalizer["Active"]</th><th>Created</th><th>@SharedLocalizer["Actions"]</th></tr></thead><tbody>
+    @foreach (var item in Model) {
+        <tr data-id="@item.Id" data-name="@item.Name" data-origin="@item.CountryOfOrigin" data-status="@(item.IsActive ? "active" : "inactive")" data-active="@item.IsActive.ToString().ToLowerInvariant()">
+            <td>@item.Name</td><td>@item.CountryOfOrigin</td><td>@if(item.IsActive){<span class="tm-badge tm-badge-active"><span class="tm-badge-dot"></span> Active</span>}else{<span class="tm-badge tm-badge-inactive"><span class="tm-badge-dot"></span> Inactive</span>}</td>
+            <td data-order="@item.CreatedDate.ToString("yyyy-MM-dd")">@item.CreatedDate.ToString("MMM dd, yyyy")</td>
+            <td class="tm-col-actions"><div class="dropdown tm-action-menu"><button class="tm-action-menu-toggle" type="button" data-bs-toggle="dropdown"><i class="fa-solid fa-ellipsis-vertical"></i></button><ul class="dropdown-menu dropdown-menu-end"><li><button class="dropdown-item edit-item"><i class="fa-solid fa-pen-to-square"></i> Edit</button></li><li><hr class="dropdown-divider" /></li><li><button class="dropdown-item text-danger delete-item"><i class="fa-solid fa-trash-can"></i> Delete</button></li></ul></div></td>
+        </tr>
+    }
+    </tbody></table>
+</div></div>
+
+<div class="modal fade tm-modal" id="createModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fa-solid fa-tags"></i> Add Brand</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><form asp-action="Create" method="post">@Html.AntiForgeryToken()<div class="modal-body"><label class="tm-form-label">Brand Name <span class="tm-required">*</span></label><input name="Name" class="form-control tm-form-input" maxlength="200" required /><label class="tm-form-label mt-3" for="createOrigin">Country of Origin</label><input id="createOrigin" name="CountryOfOrigin" class="form-control tm-form-input" maxlength="100" /><label class="tm-switch mt-3"><input name="IsActive" type="checkbox" value="true" checked /><span class="tm-switch-slider"></span><span class="tm-switch-label">Active</span></label><input name="IsActive" type="hidden" value="false" /></div><div class="modal-footer"><button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">Cancel</button><button class="tm-btn-save"><i class="fa-solid fa-check"></i> Save</button></div></form></div></div></div>
+<div class="modal fade tm-modal" id="editModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fa-solid fa-pen-to-square"></i> Edit Brand</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><form asp-action="Edit" method="post">@Html.AntiForgeryToken()<input id="editId" name="Id" type="hidden" /><div class="modal-body"><label class="tm-form-label">Brand Name <span class="tm-required">*</span></label><input id="editName" name="Name" class="form-control tm-form-input" maxlength="200" required /><label class="tm-form-label mt-3" for="editOrigin">Country of Origin</label><input id="editOrigin" name="CountryOfOrigin" class="form-control tm-form-input" maxlength="100" /><label class="tm-switch mt-3"><input id="editActive" name="IsActive" type="checkbox" value="true" /><span class="tm-switch-slider"></span><span class="tm-switch-label">Active</span></label><input name="IsActive" type="hidden" value="false" /></div><div class="modal-footer"><button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">Cancel</button><button class="tm-btn-save"><i class="fa-solid fa-check"></i> Save</button></div></form></div></div></div>
+<partial name="_MasterDataDeleteModal" />
+
+@section Scripts { <script>
+    function openBrandEdit(row) {
+        $('#editId').val(row.attr('data-id'));
+        $('#editName').val(row.attr('data-name'));
+        $('#editOrigin').val(row.attr('data-origin') || '');
+        $('#editActive').prop('checked', row.attr('data-active') === 'true');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('editModal')).show();
+    }
+    tmInitializeMasterData({table:'#masterTable',search:'#masterSearch',statusFilter:'#masterStatus',plural:'Brands',actionColumn:4,editSelector:'.edit-item',deleteSelector:'.delete-item',deleteUrl:'@Url.Action("Delete","Brands")',onEdit:openBrandEdit});
+</script> }

@@ -1,0 +1,624 @@
+@model TireManagement.BLL.VModels.Sales.SalesInvoiceCreateDto
+
+
+
+@{
+    var isEdit = Model is TireManagement.BLL.VModels.Sales.SalesInvoiceUpdateDto;
+    var formAction = isEdit ? "Edit" : "Create";
+    var editInvoiceId = Model is TireManagement.BLL.VModels.Sales.SalesInvoiceUpdateDto updateModel
+        ? updateModel.Id
+        : Guid.Empty;
+    var products = ViewBag.ProductsList;
+
+}
+
+<div class="tm-page-header">
+        <div class="d-flex justify-content-between align-items-center">
+
+            <h1 class="mb-0">
+                <i class="fa-solid fa-file-invoice"></i>
+                @if (isEdit)
+                {
+                    @SharedLocalizer["Edit"] @SharedLocalizer["SalesInvoices"]
+                }
+                else
+                {
+                    @SharedLocalizer["NewSalesInvoice"]
+                }
+            </h1>
+
+        </div>
+    </div>
+
+<div class="tm-table-card">
+
+        <form asp-action="@formAction"
+              method="post"
+              id="salesInvoiceForm"
+              class="p-4">
+
+            @Html.AntiForgeryToken()
+
+            @if (Model is TireManagement.BLL.VModels.Sales.SalesInvoiceUpdateDto updateDto)
+            {
+                <input name="Id" type="hidden" value="@updateDto.Id" />
+            }
+
+            <div asp-validation-summary="ModelOnly"
+                 class="alert alert-danger">
+            </div>
+
+            <!-- ========================= -->
+            <!-- Invoice Header             -->
+            <!-- ========================= -->
+
+            <div class="row g-3">
+
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input asp-for="IsProforma" class="form-check-input" aria-describedby="proformaHelp" />
+                        <label asp-for="IsProforma" class="form-check-label">Proforma — allow saving without available stock</label>
+                    </div>
+                    <small id="proformaHelp" class="text-muted">Save and print a draft before goods arrive. No stock or customer balance changes until posting. Posting always requires available stock.</small>
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="tm-form-label">
+                        @SharedLocalizer["InvoiceDate"]
+                    </label>
+
+                    <input asp-for="InvoiceDate"
+                           type="date"
+                           class="form-control tm-form-input"
+                           required />
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="tm-form-label">
+                        @SharedLocalizer["Company"]
+                    </label>
+
+                    <select asp-for="CompanyId"
+                            asp-items="ViewBag.Companies"
+                            class="form-select tm-form-input"
+                            id="CompanyId"
+                            required>
+
+                        <option value="">
+                            @SharedLocalizer["Select"]
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <label class="tm-form-label">
+                        @SharedLocalizer["Customer"]
+                    </label>
+
+                    <select asp-for="CustomerId"
+                            asp-items="ViewBag.Customers"
+                            class="form-select tm-form-input"
+                            id="CustomerId"
+                            required>
+
+                        <option value="">
+                            @SharedLocalizer["Select"]
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <label class="tm-form-label">
+                        @SharedLocalizer["Currency"]
+                    </label>
+
+                    <select asp-for="CurrencyId"
+                            asp-items="ViewBag.Currencies"
+                            class="form-select tm-form-input"
+                            id="CurrencyId"
+                            required>
+
+                        <option value="">
+                            @SharedLocalizer["Select"]
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="PaymentMethod" class="tm-form-label">Payment method</label>
+                    <select asp-for="PaymentMethod" asp-items="ViewBag.PaymentMethods" class="form-select tm-form-input"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="PaidAmount" class="tm-form-label">Paid amount</label>
+                    <input asp-for="PaidAmount" type="number" min="0" step="0.01" class="form-control tm-form-input" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="WarrantyTerms" class="tm-form-label">Warranty terms (optional)</label>
+                    <input asp-for="WarrantyTerms" maxlength="500" class="form-control tm-form-input" placeholder="For example: one-year warranty / ضمان لمدة عام" />
+                    <span asp-validation-for="WarrantyTerms" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Notes" class="tm-form-label">Notes</label>
+                    <textarea asp-for="Notes" maxlength="500" class="form-control tm-form-input"></textarea>
+                </div>
+
+            </div>
+
+            <hr class="my-4" />
+
+            <!-- ========================= -->
+            <!-- Products                   -->
+            <!-- ========================= -->
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+
+                <h5 class="mb-0">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                    @SharedLocalizer["Products"]
+                </h5>
+
+                <button type="button"
+                        class="tm-btn-accent"
+                        id="addProductBtn">
+
+                    <i class="fa-solid fa-plus"></i>
+                    @SharedLocalizer["AddProduct"]
+
+                </button>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="tm-table"
+                       id="detailsTable">
+
+                    <thead class="table-light">
+
+                        <tr>
+
+                            <th style="min-width:260px;">
+                                @SharedLocalizer["Product"]
+                            </th>
+
+                            <th style="min-width:200px;">
+                                @SharedLocalizer["Warehouse"]
+                            </th>
+
+                            <th style="width:110px;">
+                                @SharedLocalizer["Quantity"]
+                            </th>
+
+                            <th style="width:190px;">
+                                @SharedLocalizer["UnitPrice"]
+                            </th>
+
+
+                            <th style="width:190px;">
+                                @SharedLocalizer["Total"]
+                            </th>
+
+                            <th style="width:70px;"></th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="detailsBody">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="row justify-content-end mt-4">
+                <div class="col-md-5">
+                    <div class="tm-table-card p-3">
+                        <div class="p-2">
+                            <div class="d-flex justify-content-between mb-3">
+                                <span>Subtotal</span><strong id="subTotal">0.00</strong>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <label asp-for="TaxPercent" class="tm-form-label mb-0">VAT (%)</label>
+                                <input asp-for="TaxPercent" type="number" min="0" max="100" step="0.000001"
+                                       class="form-control tm-form-input" style="width:130px" oninput="calculateTotals()" />
+                            </div>
+                            <span asp-validation-for="TaxPercent" class="text-danger"></span>
+                            <div class="d-flex justify-content-between mb-3">
+                                <span>VAT amount</span><strong id="taxAmount">0.00</strong>
+                            </div>
+
+                            <div class="d-flex justify-content-between">
+                                <strong>
+                                    @SharedLocalizer["GrandTotal"]
+                                </strong>
+
+                                <strong class="fs-5" id="grandTotal">
+                                    0.00
+                                </strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4" />
+
+            <!-- ========================= -->
+            <!-- Actions                   -->
+            <!-- ========================= -->
+
+            <div class="d-flex gap-2">
+
+                <button type="submit"
+                        class="tm-btn-save">
+
+                    <i class="fa-solid fa-save"></i>
+
+                    @SharedLocalizer["SaveDraft"]
+
+                </button>
+
+                @if (isEdit)
+                {
+                    <a asp-action="Details"
+                       asp-route-id="@editInvoiceId"
+                       class="tm-btn-cancel">
+                        @SharedLocalizer["Cancel"]
+                    </a>
+                }
+                else
+                {
+                    <a asp-action="Index" class="tm-btn-cancel">
+                        @SharedLocalizer["Cancel"]
+                    </a>
+                }
+
+            </div>
+
+        </form>
+
+</div>
+
+
+
+<script>
+
+        let rowIndex = 0;
+
+        const proformaOption = document.getElementById('IsProforma');
+        const paidAmount = document.getElementById('PaidAmount');
+        const paymentMethod = document.getElementById('PaymentMethod');
+        function updateProformaFields() {
+            if (proformaOption.checked) paidAmount.value = '0';
+            paidAmount.readOnly = proformaOption.checked;
+            paymentMethod.disabled = proformaOption.checked;
+        }
+        proformaOption.addEventListener('change', updateProformaFields);
+        updateProformaFields();
+
+        const warehouses = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            ((IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Warehouses)
+                .Select(item => new { item.Value, item.Text })));
+
+        const products = @Html.Raw(
+                    System.Text.Json.JsonSerializer.Serialize(
+                            products
+                    )
+            );
+
+        const existingInvoiceLines = @Html.Raw(
+            System.Text.Json.JsonSerializer.Serialize(
+                Model.Details.Select(line => new
+                {
+                    line.ProductId,
+                    line.WarehouseId,
+                    line.Quantity,
+                    line.UnitPrice,
+                    line.Notes
+                })
+            )
+        );
+
+    function createProductOptions() {
+
+            let html = `
+                <option value="">
+                    @SharedLocalizer["Select"]
+                </option>
+            `;
+
+            products.forEach(function (product) {
+
+                html += new Option(product.Code + ' - ' + product.Name, product.Id).outerHTML;
+
+            });
+
+            return html;
+        }
+
+        function addProductRow(existingLine = null) {
+
+            const index = rowIndex++;
+
+            const row = `
+                <tr class="detail-row">
+
+                    <td>
+
+                        <select
+                            name="Details[${index}].ProductId"
+                            class="form-select tm-form-input product-select"
+                            required>
+
+                            ${createProductOptions()}
+
+                        </select>
+                        <input name="Details[${index}].Notes" type="text" maxlength="500" placeholder="Specification / year / note" class="form-control tm-form-input line-notes mt-2" />
+
+                    </td>
+
+                    <td>
+
+                        <input
+                            name="Details[${index}].Quantity"
+                            type="number"
+                            step="0.001"
+                            min="0.001"
+                            value="1"
+                            class="form-control tm-form-input quantity"
+                            required />
+
+                    </td>
+
+                    <td>
+
+                        <input
+                            name="Details[${index}].UnitPrice"
+                            type="text"
+                            inputmode="decimal"
+                            pattern="[0-9,]+([.][0-9]{1,4})?"
+                            value="0"
+                            class="form-control tm-form-input unit-price"
+                            required />
+
+                    </td>
+
+                    <td>
+
+                        <input
+                            type="text"
+                            class="form-control tm-form-input line-total"
+                            value="0.00"
+                            readonly />
+
+                    </td>
+
+                    <td class="text-center">
+
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-danger remove-row">
+
+                            <i class="fa-solid fa-trash"></i>
+
+                        </button>
+
+                    </td>
+
+                </tr>
+            `;
+
+            document
+                .getElementById("detailsBody")
+                .insertAdjacentHTML(
+                    "beforeend",
+                    row
+                );
+
+            const addedRow = document
+                .getElementById("detailsBody")
+                .lastElementChild;
+
+            const warehouseCell = document.createElement('td');
+            const warehouseSelect = document.createElement('select');
+            warehouseSelect.name = `Details[${index}].WarehouseId`;
+            warehouseSelect.className = 'form-select tm-form-input warehouse-select';
+            warehouseSelect.required = true;
+            warehouseSelect.add(new Option('Select warehouse', ''));
+            warehouses.forEach(warehouse => warehouseSelect.add(new Option(warehouse.Text, warehouse.Value)));
+            warehouseSelect.value = existingLine?.WarehouseId || '';
+            warehouseCell.appendChild(warehouseSelect);
+            const stockLabel = document.createElement('small');
+            stockLabel.className = 'available-stock text-muted';
+            warehouseCell.appendChild(stockLabel);
+            addedRow.insertBefore(warehouseCell, addedRow.children[1]);
+
+            if (existingLine) {
+                addedRow.querySelector(".product-select").value = existingLine.ProductId;
+                addedRow.querySelector(".quantity").value = existingLine.Quantity;
+                addedRow.querySelector(".unit-price").value = formatPrice(existingLine.UnitPrice);
+                addedRow.querySelector(".line-notes").value = existingLine.Notes || '';
+            }
+
+            calculateTotals();
+            refreshAvailableStock(addedRow);
+        }
+
+        async function refreshAvailableStock(row) {
+            const warehouseId = row.querySelector('.warehouse-select').value;
+            const productId = row.querySelector('.product-select').value;
+            const label = row.querySelector('.available-stock');
+            const requestKey = warehouseId + productId;
+            row.dataset.stockRequest = requestKey;
+            label.textContent = '';
+            if (!warehouseId || !productId) return;
+            label.textContent = 'Checking stock...';
+            try {
+                const url = '@Url.Action("GetProductStock", "SalesInvoice")' + '?' +
+                    new URLSearchParams({ warehouseId, productId });
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Stock lookup failed');
+                const result = await response.json();
+                if (row.dataset.stockRequest !== requestKey) return;
+                label.textContent = result.success
+                    ? 'Available: ' + Number(result.availableStock).toLocaleString('en-US')
+                    : 'Unable to load stock';
+            } catch {
+                if (row.dataset.stockRequest === requestKey) label.textContent = 'Unable to load stock';
+            }
+        }
+
+        document.getElementById('detailsBody').addEventListener('change', function (event) {
+            if (event.target.matches('.warehouse-select, .product-select')) {
+                refreshAvailableStock(event.target.closest('.detail-row'));
+            }
+        });
+
+        const moneyFormat = new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+        function formatPrice(value) {
+            return Number(value).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 4
+            });
+        }
+        function readPrice(value) {
+            return Number(value.replace(/,/g, '')) || 0;
+        }
+        function roundMoney(value) {
+            return Math.round((value + Number.EPSILON) * 100) / 100;
+        }
+        function calculateRow(row) {
+            const quantity = Number(row.querySelector('.quantity').value) || 0;
+            const unitPrice = readPrice(row.querySelector('.unit-price').value);
+            const total = roundMoney(quantity * unitPrice);
+            row.querySelector('.line-total').value = moneyFormat.format(total);
+            return total;
+        }
+        function calculateTotals() {
+            let subtotal = 0;
+            document.querySelectorAll('.detail-row').forEach(function (row) {
+                subtotal += calculateRow(row);
+            });
+            subtotal = roundMoney(subtotal);
+            const taxPercent = Number(document.getElementById('TaxPercent').value) || 0;
+            const taxAmount = roundMoney(subtotal * taxPercent / 100);
+            const grandTotal = roundMoney(subtotal + taxAmount);
+            document.getElementById('subTotal').innerText = moneyFormat.format(subtotal);
+            document.getElementById('taxAmount').innerText = moneyFormat.format(taxAmount);
+            document.getElementById('grandTotal').innerText = moneyFormat.format(grandTotal);
+        }
+        document.getElementById('detailsBody').addEventListener('focusin', function (event) {
+            if (event.target.matches('.unit-price')) {
+                event.target.value = event.target.value.replace(/,/g, '');
+            }
+        });
+        document.getElementById('detailsBody').addEventListener('focusout', function (event) {
+            if (event.target.matches('.unit-price') && event.target.checkValidity()) {
+                event.target.value = formatPrice(readPrice(event.target.value));
+            }
+        });
+
+        document
+            .getElementById("addProductBtn")
+            .addEventListener(
+                "click",
+                () => addProductRow()
+            );
+
+        document
+            .getElementById("detailsBody")
+            .addEventListener(
+                "input",
+                function (e) {
+
+                    if (
+                        e.target.classList.contains(
+                            "quantity"
+                        ) ||
+                        e.target.classList.contains(
+                            "unit-price"
+                        )
+                    ) {
+                        calculateTotals();
+                    }
+
+                }
+            );
+
+        document
+            .getElementById("detailsBody")
+            .addEventListener(
+                "click",
+                function (e) {
+
+                    const button =
+                        e.target.closest(
+                            ".remove-row"
+                        );
+
+                    if (!button)
+                        return;
+
+                    button
+                        .closest(".detail-row")
+                        .remove();
+
+                    calculateTotals();
+                }
+            );
+
+        document
+            .getElementById("salesInvoiceForm")
+            .addEventListener(
+                "submit",
+                function (e) {
+
+                    document.querySelectorAll('.detail-row').forEach(function (row, index) {
+                        row.querySelector('.unit-price').value = row.querySelector('.unit-price').value.replace(/,/g, '');
+                        row.querySelectorAll('[name]').forEach(function (input) {
+                            input.name = input.name.replace(/Details\[\d+\]/, 'Details[' + index + ']');
+                        });
+                    });
+                    const rows =
+                        document
+                            .querySelectorAll(
+                                ".detail-row"
+                            );
+
+                    if (rows.length === 0) {
+
+                        e.preventDefault();
+
+                        alert(
+                            "@SharedLocalizer["InvoiceMustHaveProduct"]"
+                        );
+
+                    }
+
+                }
+            );
+
+        if (existingInvoiceLines.length > 0) {
+            existingInvoiceLines.forEach(function (invoiceLine) {
+                addProductRow(invoiceLine);
+            });
+        } else {
+            addProductRow();
+        }
+
+</script>

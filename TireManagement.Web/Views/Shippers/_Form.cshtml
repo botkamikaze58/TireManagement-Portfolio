@@ -1,0 +1,30 @@
+@model TireManagement.BLL.VModels.Shippers.CreateShipperDto
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Name" class="tm-form-label">Name <span class="tm-required">*</span></label>
+        <input asp-for="Name" class="form-control tm-form-input" maxlength="200" required />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="ContactPerson" class="tm-form-label">Contact person</label>
+        <input asp-for="ContactPerson" class="form-control tm-form-input" maxlength="200" />
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Phone" class="tm-form-label">Phone</label>
+        <input asp-for="Phone" class="form-control tm-form-input" maxlength="50" />
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Email" class="tm-form-label">Email</label>
+        <input asp-for="Email" type="email" class="form-control tm-form-input" maxlength="200" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="col-md-9">
+        <label asp-for="Address" class="tm-form-label">Address</label>
+        <input asp-for="Address" class="form-control tm-form-input" maxlength="500" />
+    </div>
+    <div class="col-md-3 d-flex align-items-center gap-2">
+        <input asp-for="IsActive" class="form-check-input" />
+        <label asp-for="IsActive">Active</label>
+    </div>
+</div>

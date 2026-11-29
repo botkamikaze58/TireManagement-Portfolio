@@ -1,0 +1,171 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@model IEnumerable<CategoryDto>
+
+@{
+    ViewData["Title"] = SharedLocalizer["Categories"];
+    var allCategories = Model.ToList();
+}
+
+<div class="tm-page-header">
+    <div class="tm-page-header-text">
+        <h1><i class="fa-solid fa-layer-group"></i> @SharedLocalizer["Categories"]</h1>
+    </div>
+
+    <button type="button" class="tm-btn-accent" data-bs-toggle="modal" data-bs-target="#tmCategoryCreateModal">
+        <i class="fa-solid fa-plus"></i> @SharedLocalizer["AddNew"]
+    </button>
+</div>
+
+<div class="tm-toolbar">
+    <div class="tm-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" id="tmCategorySearch" placeholder="Search categories..." autocomplete="off" aria-label="Search categories" />
+    </div>
+    <select id="tmStatusFilter" class="tm-filter-select" aria-label="Filter by status">
+        <option value="all">All Status</option>
+        <option value="active">@SharedLocalizer["Active"]</option>
+        <option value="inactive">Inactive</option>
+    </select>
+</div>
+
+<div class="tm-table-card">
+    <div class="table-responsive">
+        <table class="tm-table" id="tmCategoryTable" style="width:100%">
+            <thead>
+                <tr>
+                    <th>@SharedLocalizer["Code"]</th>
+                    <th>@SharedLocalizer["NameAr"]</th>
+                    <th>@SharedLocalizer["NameEn"]</th>
+                    <th>@SharedLocalizer["Active"]</th>
+                    <th>Created</th>
+                    <th>@SharedLocalizer["Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in allCategories)
+                {
+                    <tr data-status="@(item.IsActive ? "active" : "inactive")"
+                        data-id="@item.Id"
+                        data-code="@item.Code"
+                        data-name-ar="@item.NameAr"
+                        data-name-en="@item.NameEn"
+                        data-description="@item.Description"
+                        data-name="@item.NameEn"
+                        data-is-active="@item.IsActive.ToString().ToLowerInvariant()"
+                        data-created="@item.CreatedDate.ToString("yyyy-MM-dd")">
+                        <td class="tm-col-code" data-label="@SharedLocalizer["Code"]">@item.Code</td>
+                        <td class="tm-arabic-text" lang="ar" dir="rtl" data-label="@SharedLocalizer["NameAr"]">@item.NameAr</td>
+                        <td data-label="@SharedLocalizer["NameEn"]">@item.NameEn</td>
+                        <td data-label="@SharedLocalizer["Active"]" data-order="@(item.IsActive ? "1" : "0")">
+                            @if (item.IsActive)
+                            {
+                                <span class="tm-badge tm-badge-active"><span class="tm-badge-dot"></span> @SharedLocalizer["Active"]</span>
+                            }
+                            else
+                            {
+                                <span class="tm-badge tm-badge-inactive"><span class="tm-badge-dot"></span> Inactive</span>
+                            }
+                        </td>
+                        <td class="tm-col-date" data-label="Created" data-order="@item.CreatedDate.ToString("yyyy-MM-dd")">@item.CreatedDate.ToString("MMM dd, yyyy")</td>
+                        <td class="tm-col-actions" data-label="@SharedLocalizer["Actions"]">
+                            <div class="dropdown tm-action-menu">
+                                <button type="button" class="tm-action-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="@SharedLocalizer["Actions"]">
+                                    <i class="fa-solid fa-ellipsis-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li>
+                                        <button type="button" class="dropdown-item tm-edit-category">
+                                            <i class="fa-solid fa-pen-to-square"></i><span>@SharedLocalizer["Edit"]</span>
+                                        </button>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <button type="button" class="dropdown-item text-danger tm-delete-category">
+                                            <i class="fa-solid fa-trash-can"></i><span>@SharedLocalizer["Delete"]</span>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create category modal -->
+<div class="modal fade tm-modal" id="tmCategoryCreateModal" tabindex="-1" aria-labelledby="tmCategoryCreateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tmCategoryCreateModalLabel"><i class="fa-solid fa-layer-group"></i> @SharedLocalizer["AddNew"] @SharedLocalizer["Category"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="Create" method="post" id="tmCreateForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="tm-form-label" for="createCode">@SharedLocalizer["Code"] <span class="tm-required">*</span></label><input class="form-control tm-form-input" id="createCode" name="Code" maxlength="30" required /></div>
+                        <div class="col-md-6"><label class="tm-form-label" for="createNameAr">@SharedLocalizer["NameAr"] <span class="tm-required">*</span></label><input class="form-control tm-form-input tm-arabic-text" id="createNameAr" name="NameAr" lang="ar" dir="rtl" maxlength="200" required /></div>
+                        <div class="col-md-6"><label class="tm-form-label" for="createNameEn">@SharedLocalizer["NameEn"] <span class="tm-required">*</span></label><input class="form-control tm-form-input" id="createNameEn" name="NameEn" maxlength="200" required /></div>
+                        <div class="col-12"><label class="tm-switch"><input type="checkbox" name="IsActive" value="true" checked />
+                                <input name="IsActive" type="hidden" value="false" /><span class="tm-switch-slider"></span><span class="tm-switch-label">@SharedLocalizer["Active"]</span></label></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">@SharedLocalizer["Cancel"]</button><button type="submit" class="tm-btn-save"><i class="fa-solid fa-check"></i> @SharedLocalizer["Save"]</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit category modal -->
+<div class="modal fade tm-modal" id="tmCategoryEditModal" tabindex="-1" aria-labelledby="tmCategoryEditModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tmCategoryEditModalLabel"><i class="fa-solid fa-pen-to-square"></i> @SharedLocalizer["Edit"] @SharedLocalizer["Category"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" id="tmEditForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="editId" />
+                <input type="hidden" name="Description" id="editDescription" />
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="tm-form-label" for="editCode">@SharedLocalizer["Code"] <span class="tm-required">*</span></label><input class="form-control tm-form-input" id="editCode" name="Code" maxlength="30" required /></div>
+                        <div class="col-md-6"><label class="tm-form-label" for="editNameAr">@SharedLocalizer["NameAr"] <span class="tm-required">*</span></label><input class="form-control tm-form-input tm-arabic-text" id="editNameAr" name="NameAr" lang="ar" dir="rtl" maxlength="200" required /></div>
+                        <div class="col-md-6"><label class="tm-form-label" for="editNameEn">@SharedLocalizer["NameEn"] <span class="tm-required">*</span></label><input class="form-control tm-form-input" id="editNameEn" name="NameEn" maxlength="200" required /></div>
+                        <div class="col-12"><label class="tm-switch"><input type="checkbox" name="IsActive" id="editIsActive" value="true" />
+                                <input name="IsActive" type="hidden" value="false" /><span class="tm-switch-slider"></span><span class="tm-switch-label">@SharedLocalizer["Active"]</span></label></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">@SharedLocalizer["Cancel"]</button><button type="submit" class="tm-btn-save"><i class="fa-solid fa-check"></i> @SharedLocalizer["Save"]</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<partial name="_MasterDataDeleteModal" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        tmInitializeMasterData({
+            table: '#tmCategoryTable', search: '#tmCategorySearch', statusFilter: '#tmStatusFilter',
+            plural: 'Categories', actionColumn: 5, editSelector: '.tm-edit-category',
+            deleteSelector: '.tm-delete-category', deleteUrl: '@Url.Action("Delete", "Categories")',
+            onEdit: function (row) {
+                $('#editId').val(row.data('id'));
+                $('#editCode').val(row.data('code'));
+                $('#editNameAr').val(row.data('name-ar'));
+                $('#editNameEn').val(row.data('name-en'));
+                $('#editDescription').val(row.data('description') || '');
+                $('#editIsActive').prop('checked', String(row.data('is-active')) === 'true');
+                $('#tmEditForm').attr('action', '@Url.Action("Edit", "Categories")/' + encodeURIComponent(row.data('id')));
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('tmCategoryEditModal')).show();
+            }
+        });
+    </script>
+}

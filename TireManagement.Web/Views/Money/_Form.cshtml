@@ -1,0 +1,111 @@
+@model TireManagement.BLL.VModels.Finance.CreateMoneyDto
+@using TireManagement.BLL.VModels.Finance
+@using TireManagement.DAL.Entities.Finance
+@using System.Globalization
+@{
+    var accounts = (List<CashBankAccountDto>)ViewBag.Accounts;
+}
+<div asp-validation-summary="All" class="text-danger mb-3"></div>
+<input asp-for="Action" type="hidden" />
+<div class="row g-3">
+    @if (Model.Action != MoneyAction.Add)
+    {
+        <div class="col-md-6">
+            <label asp-for="FromAccountId" class="tm-form-label">From account</label>
+            <select asp-for="FromAccountId" class="form-select tm-form-input" required>
+                <option value="">Choose an account</option>
+                @foreach (var account in accounts)
+                {
+                    <option value="@account.Id" data-currency="@account.CurrencyId" data-code="@account.CurrencyCode" data-balance="@account.Balance.ToString(CultureInfo.InvariantCulture)">
+                        @account.Name — @account.CurrencyCode @(account.IsActive ? "" : "(Inactive)")
+                    </option>
+                }
+            </select>
+            <small id="fromBalance" class="text-muted" aria-live="polite"></small>
+        </div>
+    }
+    @if (Model.Action != MoneyAction.Pay)
+    {
+        <div class="col-md-6">
+            <label asp-for="ToAccountId" class="tm-form-label">To account</label>
+            <select asp-for="ToAccountId" class="form-select tm-form-input" required>
+                <option value="">Choose an account</option>
+                @foreach (var account in accounts)
+                {
+                    <option value="@account.Id" data-currency="@account.CurrencyId" data-code="@account.CurrencyCode">
+                        @account.Name — @account.CurrencyCode @(account.IsActive ? "" : "(Inactive)")
+                    </option>
+                }
+            </select>
+        </div>
+    }
+    @if (Model.Action != MoneyAction.Transfer)
+    {
+        <div class="col-md-6">
+            <label asp-for="Reason" class="tm-form-label">@(Model.Action == MoneyAction.Add ? "Where did the money come from?" : "What is the payment for?")</label>
+            <select asp-for="Reason" class="form-select tm-form-input" required>
+                <option value="">Choose a reason</option>
+                @if (Model.Action == MoneyAction.Add)
+                {
+                    <option value="@MoneyReason.OwnerContribution">Money from owner</option>
+                    <option value="@MoneyReason.OtherIncome">Other income</option>
+                    <option value="@MoneyReason.CustomerPayment">Customer payment</option>
+                }
+                else
+                {
+                    <option value="@MoneyReason.Expense">Expense</option>
+                    <option value="@MoneyReason.OwnerWithdrawal">Money taken by owner</option>
+                    <option value="@MoneyReason.SupplierPayment">Supplier payment</option>
+                }
+            </select>
+        </div>
+    }
+    <div class="col-md-6" id="customerFields" hidden>
+        <label asp-for="CustomerId" class="tm-form-label">Customer</label>
+        <select asp-for="CustomerId" asp-items="ViewBag.Customers" class="form-select tm-form-input">
+            <option value="">Choose a customer</option>
+        </select>
+    </div>
+    <div class="col-md-6" id="supplierFields" hidden>
+        <label asp-for="SupplierId" class="tm-form-label">Supplier</label>
+        <select asp-for="SupplierId" class="form-select tm-form-input">
+            <option value="">Choose a supplier</option>
+            @foreach (var supplier in (IEnumerable<TireManagement.BLL.VModels.Purchasing.SupplierDto>)ViewBag.Suppliers)
+            {
+                <option value="@supplier.Id" data-currency="@supplier.CurrencyId">@supplier.NameEn — @supplier.CurrencyCode</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-6" id="salesInvoiceFields" hidden>
+        <label asp-for="SalesInvoiceId" class="tm-form-label">Sales invoice (optional)</label>
+        <select asp-for="SalesInvoiceId" class="form-select tm-form-input">
+            <option value="">No invoice — on account</option>
+            @foreach (var invoice in (List<MoneyInvoiceDto>)ViewBag.Invoices)
+            {
+                <option value="@invoice.Id">@invoice.Number — Remaining: @invoice.RemainingAmount.ToString("N2")</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-6" id="purchaseInvoiceFields" hidden>
+        <label asp-for="PurchaseInvoiceId" class="tm-form-label">Purchase invoice (optional)</label>
+        <select asp-for="PurchaseInvoiceId" class="form-select tm-form-input">
+            <option value="">No invoice — on account</option>
+            @foreach (var invoice in (List<MoneyInvoiceDto>)ViewBag.Invoices)
+            {
+                <option value="@invoice.Id">@invoice.Number — Remaining: @invoice.RemainingAmount.ToString("N2")</option>
+            }
+        </select>
+    </div>
+    <div class="col-12 text-danger" id="invoiceError" role="alert" hidden></div>
+    <div class="col-md-6">
+        <label asp-for="Amount" class="tm-form-label">Amount</label>
+        <input asp-for="Amount" type="number" min="0.0001" step="0.0001" class="form-control tm-form-input" required />
+        <small id="amountPreview" class="text-muted" aria-live="polite"></small>
+    </div>
+    <div class="col-12">
+        <label asp-for="Notes" class="tm-form-label">Notes (optional)</label>
+        <input asp-for="Notes" maxlength="500" class="form-control tm-form-input" />
+    </div>
+    <div class="col-12"><p class="small text-muted mb-0">Save a draft first. Money changes only when you confirm.</p></div>
+</div>
+<div id="paymentOptions" data-invoices-url="@Url.Action("Invoices", "Money")"></div>

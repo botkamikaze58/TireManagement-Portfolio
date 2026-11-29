@@ -1,0 +1,141 @@
+@model UpdateCategoryDto
+
+
+@{
+    ViewData["Title"] = SharedLocalizer["Edit"];
+}
+
+
+<div class="tm-form-card">
+
+    <div class="tm-form-header">
+        <h2>
+            <i class="fa-solid fa-pen-to-square"></i>
+            @SharedLocalizer["Edit"] @SharedLocalizer["Category"]
+        </h2>
+    </div>
+
+    <form asp-action="Edit" method="post" id="tmEditForm">
+
+        <input asp-for="Id" type="hidden" />
+
+        @Html.AntiForgeryToken()
+
+        <div class="tm-form-body">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="alert alert-danger">
+            </div>
+
+            <div class="row">
+
+                <div class="col-md-6 mb-3">
+
+                    <label asp-for="Code" class="form-label tm-form-label">
+                        @SharedLocalizer["Code"]
+                        <span class="tm-required">*</span>
+                    </label>
+
+                    <input asp-for="Code"
+                           class="form-control tm-form-input"
+                           maxlength="30" />
+
+                    <span asp-validation-for="Code"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="col-md-6 mb-3">
+
+                    <label asp-for="NameAr" class="form-label tm-form-label">
+                        @SharedLocalizer["NameAr"]
+                        <span class="tm-required">*</span>
+                    </label>
+
+                    <input asp-for="NameAr"
+                           class="form-control tm-form-input"
+                           dir="rtl"
+                           maxlength="200" />
+
+                    <span asp-validation-for="NameAr"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="col-md-6 mb-3">
+
+                    <label asp-for="NameEn" class="form-label tm-form-label">
+                        @SharedLocalizer["NameEn"]
+                        <span class="tm-required">*</span>
+                    </label>
+
+                    <input asp-for="NameEn"
+                           class="form-control tm-form-input"
+                           dir="ltr"
+                           maxlength="200" />
+
+                    <span asp-validation-for="NameEn"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <!-- Spacer for alignment -->
+                </div>
+
+                <input asp-for="Description" type="hidden" />
+
+                <div class="col-md-12 mb-0">
+
+                    <label class="tm-switch">
+                        <input asp-for="IsActive" />
+                        <span class="tm-switch-slider"></span>
+                        <span class="tm-switch-label">
+                            @SharedLocalizer["Active"]
+                        </span>
+                    </label>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="tm-form-footer">
+
+            <a asp-action="Index" class="tm-btn-cancel">
+                @SharedLocalizer["Cancel"]
+            </a>
+
+            <button type="submit" class="tm-btn-save" id="tmSaveBtn">
+                <i class="fa-solid fa-check"></i>
+                @SharedLocalizer["Save"]
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Disable Save on submit
+        (function () {
+            var form = document.getElementById('tmEditForm');
+            var btn = document.getElementById('tmSaveBtn');
+            if (!form || !btn) return;
+
+            form.addEventListener('submit', function () {
+                if ($(form).valid()) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+                }
+            });
+        })();
+    </script>
+}

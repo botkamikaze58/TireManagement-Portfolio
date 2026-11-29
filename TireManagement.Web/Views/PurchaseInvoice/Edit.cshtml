@@ -1,0 +1,11 @@
+@model TireManagement.BLL.VModels.Purchasing.PurchaseInvoiceUpdateDto
+
+@{
+    ViewData["Title"] = $"{SharedLocalizer["Edit"].Value} {SharedLocalizer["PurchaseInvoices"].Value}";
+}
+
+<partial name="_PurchaseInvoiceForm" model="Model" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,62 @@
+@model TireManagement.BLL.VModels.Purchasing.GoodsReceivedNoteCreateDto
+@using TireManagement.BLL.VModels.Purchasing
+@{
+    var edit = Model as GoodsReceivedNoteUpdateDto;
+    var invoice = ViewBag.Invoice as PurchaseInvoiceDto;
+    ViewData["Title"] = edit == null ? "New goods received note" : "Edit goods received note";
+}
+<div class="tm-page-header"><h1><i class="fa-solid fa-truck-ramp-box"></i> @ViewData["Title"]</h1></div>
+<div class="tm-table-card p-4">
+    <p>Purchase invoice <strong>@invoice?.InvoiceNumber</strong> · @invoice?.SupplierName</p>
+    <p class="text-muted">Enter only the quantities accepted into stock in this delivery. Leave other rows at zero. Stock changes only after confirmation.</p>
+    <form asp-action="@(edit == null ? "Create" : "Edit")" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        @if (edit != null) { <input name="Id" value="@edit.Id" type="hidden" /> }
+        <input asp-for="PurchaseInvoiceId" type="hidden" />
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <label asp-for="ReceivedDate" class="tm-form-label">Received date</label>
+                <input asp-for="ReceivedDate" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control tm-form-input" required />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="WarehouseId" class="tm-form-label">Receiving warehouse</label>
+                <select asp-for="WarehouseId" asp-items="ViewBag.Warehouses" class="form-select tm-form-input" required><option value="">Select warehouse</option></select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ReceivedBy" class="tm-form-label">Received by</label>
+                <input asp-for="ReceivedBy" maxlength="150" class="form-control tm-form-input" required />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="DeliveryReference" class="tm-form-label">Delivery note / reference (optional)</label>
+                <input asp-for="DeliveryReference" maxlength="100" class="form-control tm-form-input" />
+            </div>
+            <div class="col-md-8">
+                <label asp-for="Notes" class="tm-form-label">Notes (optional)</label>
+                <input asp-for="Notes" maxlength="1000" class="form-control tm-form-input" />
+            </div>
+        </div>
+        <div class="table-responsive mb-4">
+            <table class="tm-table">
+                <thead><tr><th>Product</th><th>Invoice quantity</th><th>Previously received</th><th>Remaining</th><th>Receive now</th></tr></thead>
+                <tbody>
+                @for (var index = 0; index < Model.Lines.Count; index++)
+                {
+                    var line = invoice?.Details.FirstOrDefault(item => item.Id == Model.Lines[index].PurchaseInvoiceDetailId);
+                    <tr>
+                        <td>
+                            @(line?.ProductCode) — @(line?.ProductNameEn ?? "Unknown invoice line")
+                            <input asp-for="Lines[index].PurchaseInvoiceDetailId" type="hidden" />
+                        </td>
+                        <td>@line?.Quantity.ToString("#,##0.###")</td>
+                        <td>@line?.ReceivedQuantity.ToString("#,##0.###")</td>
+                        <td>@line?.RemainingQuantity.ToString("#,##0.###")</td>
+                        <td style="min-width:140px"><input asp-for="Lines[index].Quantity" type="number" min="0" max="@(line?.RemainingQuantity ?? 0)" step="0.001" class="form-control tm-form-input" required /></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <button type="submit" class="tm-btn-save"><i class="fa-solid fa-save"></i> Save draft</button>
+        <a asp-action="Index" asp-route-purchaseInvoiceId="@Model.PurchaseInvoiceId" class="tm-btn-cancel">Cancel</a>
+    </form>
+</div>

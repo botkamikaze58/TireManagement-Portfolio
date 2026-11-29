@@ -1,0 +1,46 @@
+@model IEnumerable<StockInquiryDto>
+@{
+    ViewData["Title"] = "Stock overview";
+    var stocks = Model.ToList();
+}
+<div class="tm-page-header d-flex justify-content-between align-items-center">
+    <h1><i class="fa-solid fa-boxes-stacked"></i> Stock overview</h1>
+    <a asp-controller="StockTransfer" asp-action="Create" class="btn btn-primary">Transfer stock</a>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="tm-table-card p-3">Products in results<strong class="d-block fs-3">@stocks.Select(x => x.ProductId).Distinct().Count()</strong></div></div>
+    <div class="col-md-4"><div class="tm-table-card p-3">Warehouses in results<strong class="d-block fs-3">@stocks.Select(x => x.WarehouseId).Distinct().Count()</strong></div></div>
+    <div class="col-md-4"><div class="tm-table-card p-3">Out-of-stock positions<strong class="d-block fs-3">@stocks.Count(x => x.AvailableQuantity <= 0)</strong></div></div>
+</div>
+<form method="get" class="tm-toolbar row g-3 mb-3">
+    <div class="col-md-5"><label class="tm-form-label" for="warehouseId">Warehouse</label><select id="warehouseId" name="warehouseId" asp-items="ViewBag.Warehouses" class="form-select tm-form-input"><option value="">All warehouses</option></select></div>
+    <div class="col-md-5"><label class="tm-form-label" for="productId">Product</label><select id="productId" name="productId" asp-items="ViewBag.Products" class="form-select tm-form-input"><option value="">All products</option></select></div>
+    <div class="col-md-2 d-flex align-items-end gap-2"><button class="btn btn-primary">Filter</button><a asp-action="Index" class="btn btn-light">Reset</a></div>
+</form>
+<p class="text-muted">Posted documents affect stock. Draft invoices and transfers do not. Reserved stock is excluded from availability.</p>
+<div class="tm-table-card table-responsive">
+    <table class="table tm-table">
+        <thead><tr><th>Warehouse</th><th>Product</th><th class="text-end">On hand</th><th class="text-end">Reserved</th><th class="text-end">Available</th><th>Actions</th></tr></thead>
+        <tbody>
+        @foreach (var stock in stocks)
+        {
+            <tr>
+                <td>@stock.WarehouseNameEn</td>
+                <td><strong>@stock.ProductNameEn</strong><small class="d-block text-muted">@stock.ProductCode</small></td>
+                <td class="text-end">@stock.Quantity.ToString("#,##0.###")</td>
+                <td class="text-end">@stock.ReservedQuantity.ToString("#,##0.###")</td>
+                <td class="text-end @(stock.AvailableQuantity <= 0 ? "text-danger" : "text-success")"><strong>@stock.AvailableQuantity.ToString("#,##0.###")</strong></td>
+                <td>
+                    <a asp-action="Card" asp-route-warehouseId="@stock.WarehouseId" asp-route-productId="@stock.ProductId" class="btn btn-sm btn-outline-primary">Movements</a>
+                    <a asp-controller="StockTransfer" asp-action="Create" asp-route-fromWarehouseId="@stock.WarehouseId" class="btn btn-sm btn-outline-secondary">Transfer</a>
+                </td>
+            </tr>
+        }
+        @if (stocks.Count == 0)
+        {
+            <tr><td colspan="6" class="text-center p-4">No stock records match these filters. Post a purchase invoice or record opening stock first.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+<a asp-controller="StockTransfer" asp-action="Index" class="btn btn-link">View warehouse transfers</a>

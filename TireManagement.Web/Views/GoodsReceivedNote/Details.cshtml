@@ -1,0 +1,38 @@
+@model TireManagement.BLL.VModels.Purchasing.GoodsReceivedNoteDto
+@using TireManagement.DAL.Entities.Purchasing
+@{ ViewData["Title"] = Model.Number; }
+<div class="tm-page-header"><h1>Goods received note · @Model.Number</h1></div>
+<div class="tm-table-card p-4 mb-3">
+    <div class="row g-3">
+        <div class="col-md-4"><strong>Purchase invoice</strong><div><a asp-controller="PurchaseInvoice" asp-action="Details" asp-route-id="@Model.PurchaseInvoiceId">@Model.InvoiceNumber</a></div></div>
+        <div class="col-md-4"><strong>Supplier</strong><div>@Model.SupplierName</div></div>
+        <div class="col-md-4"><strong>Warehouse</strong><div>@Model.WarehouseName</div></div>
+        <div class="col-md-4"><strong>Received date</strong><div>@Model.ReceivedDate.ToString("dd MMM yyyy")</div></div>
+        <div class="col-md-4"><strong>Received by</strong><div>@Model.ReceivedBy</div></div>
+        <div class="col-md-4"><strong>Status</strong><div>@Model.Status</div></div>
+        <div class="col-md-4"><strong>Delivery reference</strong><div>@(Model.DeliveryReference ?? "—")</div></div>
+        <div class="col-md-8"><strong>Notes</strong><div>@(Model.Notes ?? "—")</div></div>
+    </div>
+</div>
+<div class="tm-table-card table-responsive mb-3">
+    <table class="tm-table"><thead><tr><th>Product code</th><th>Product</th><th>Received quantity</th></tr></thead>
+        <tbody>
+        @foreach (var line in Model.Lines)
+        {
+            <tr><td>@line.ProductCode</td><td>@line.ProductName</td><td>@line.Quantity.ToString("#,##0.###")</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+<div class="d-flex flex-wrap gap-2">
+    @if (Model.Status == GoodsReceivedNoteStatus.Draft)
+    {
+        <form asp-action="Confirm" method="post" onsubmit="return confirm('Confirm this GRN and add these quantities to stock? This cannot be edited afterwards.');">
+            <input name="id" value="@Model.Id" type="hidden" />
+            <button type="submit" class="tm-btn-save">Confirm receipt</button>
+        </form>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="tm-btn-accent">Edit draft</a>
+    }
+    <a asp-action="Print" asp-route-id="@Model.Id" target="_blank" class="tm-btn-accent">Print</a>
+    <a asp-action="Index" asp-route-purchaseInvoiceId="@Model.PurchaseInvoiceId" class="tm-btn-cancel">All receipts for this invoice</a>
+</div>

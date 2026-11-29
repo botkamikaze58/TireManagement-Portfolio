@@ -1,0 +1,266 @@
+@model IEnumerable<ProductDto>
+
+@{
+    ViewData["Title"] = "Products";
+}
+
+<div class="tm-page-header">
+    <h1>
+        <i class="fa-solid fa-boxes-stacked"></i>
+        Products
+    </h1>
+
+    <button class="tm-btn-accent" data-bs-toggle="modal" data-bs-target="#createModal">
+        <i class="fa-solid fa-plus"></i>
+        Add New
+    </button>
+</div>
+
+<div class="tm-toolbar">
+    <div class="tm-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="masterSearch" type="search" placeholder="Search products..." />
+    </div>
+
+    <select id="masterStatus" class="tm-filter-select">
+        <option value="all">All Status</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+    </select>
+</div>
+
+<div class="tm-table-card">
+    <div class="table-responsive">
+        <table id="masterTable" class="tm-table" style="width: 100%">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th>Brand</th>
+                    <th>Unit</th>
+                    <th>Active</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr data-id="@item.Id"
+                        data-code="@item.Code"
+                        data-name="@item.Name"
+                        data-category="@item.CategoryId"
+                        data-brand="@item.BrandId"
+                        data-unit="@item.UnitId"
+                        data-status="@(item.IsActive ? "active" : "inactive")"
+                        data-active="@item.IsActive.ToString().ToLowerInvariant()">
+                        <td>@item.Code</td>
+                        <td>@item.Name</td>
+                        <td>@item.CategoryNameEn</td>
+                        <td>@item.BrandNameEn</td>
+                        <td>@item.UnitNameEn</td>
+                        <td>
+                            @if (item.IsActive)
+                            {
+                                <span class="tm-badge tm-badge-active">
+                                    <span class="tm-badge-dot"></span>
+                                    Active
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="tm-badge tm-badge-inactive">
+                                    <span class="tm-badge-dot"></span>
+                                    Inactive
+                                </span>
+                            }
+                        </td>
+                        <td data-order="@item.CreatedDate.ToString("yyyy-MM-dd")">
+                            @item.CreatedDate.ToString("MMM dd, yyyy")
+                        </td>
+                        <td class="tm-col-actions">
+                            <div class="dropdown tm-action-menu">
+                                <button class="tm-action-menu-toggle" data-bs-toggle="dropdown">
+                                    <i class="fa-solid fa-ellipsis-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <button class="dropdown-item edit-item">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                            Edit
+                                        </button>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <button class="dropdown-item text-danger delete-item">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                            Delete
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade tm-modal" id="createModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-box"></i>
+                    Add Product
+                </h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="tm-form-label">Product Code *</label>
+                            <input name="Code" class="form-control tm-form-input" maxlength="50" required />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="tm-form-label">Product Name *</label>
+                            <input name="Name" class="form-control tm-form-input" maxlength="250" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label">Category *</label>
+                            <select name="CategoryId" asp-items="ViewBag.Categories" class="form-select tm-form-input" required>
+                                <option value="">Select category</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label">Brand</label>
+                            <select name="BrandId" asp-items="ViewBag.Brands" class="form-select tm-form-input">
+                                <option value="">No brand</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label">Unit *</label>
+                            <select name="UnitId" asp-items="ViewBag.Units" class="form-select tm-form-input" required>
+                                <option value="">Select unit</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="tm-switch">
+                                <input name="IsActive" type="checkbox" value="true" checked />
+                                <input name="IsActive" type="hidden" value="false" />
+                                <span class="tm-switch-slider"></span>
+                                <span class="tm-switch-label">Active</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button class="tm-btn-save">
+                        <i class="fa-solid fa-check"></i>
+                        Save
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade tm-modal" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    Edit Product
+                </h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input id="editId" name="Id" type="hidden" />
+
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="tm-form-label">Product Code *</label>
+                            <input id="editCode" name="Code" class="form-control tm-form-input" maxlength="50" required />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="tm-form-label">Product Name *</label>
+                            <input id="editName" name="Name" class="form-control tm-form-input" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label">Category *</label>
+                            <select id="editCategory" name="CategoryId" asp-items="ViewBag.Categories" class="form-select tm-form-input" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label">Brand</label>
+                            <select id="editBrand" name="BrandId" asp-items="ViewBag.Brands" class="form-select tm-form-input">
+                                <option value="">No brand</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="tm-form-label">Unit *</label>
+                            <select id="editUnit" name="UnitId" asp-items="ViewBag.Units" class="form-select tm-form-input" required></select>
+                        </div>
+                        <div class="col-12">
+                            <label class="tm-switch">
+                                <input id="editActive" name="IsActive" type="checkbox" value="true" />
+                                <input name="IsActive" type="hidden" value="false" />
+                                <span class="tm-switch-slider"></span>
+                                <span class="tm-switch-label">Active</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button class="tm-btn-save">
+                        <i class="fa-solid fa-check"></i>
+                        Save
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<partial name="_MasterDataDeleteModal" />
+
+@section Scripts {
+    <script>
+        tmInitializeMasterData({
+            table: '#masterTable',
+            search: '#masterSearch',
+            statusFilter: '#masterStatus',
+            plural: 'Products',
+            actionColumn: 7,
+            editSelector: '.edit-item',
+            deleteSelector: '.delete-item',
+            deleteUrl: '@Url.Action("Delete", "Products")',
+            onEdit: function (row) {
+                $('#editId').val(row.data('id'));
+                $('#editCode').val(row.data('code'));
+                $('#editName').val(row.data('name'));
+                $('#editCategory').val(row.data('category'));
+                $('#editBrand').val(row.data('brand'));
+                $('#editUnit').val(row.data('unit'));
+                $('#editActive').prop('checked', String(row.data('active')) === 'true');
+
+                bootstrap.Modal
+                    .getOrCreateInstance(document.getElementById('editModal'))
+                    .show();
+            }
+        });
+    </script>
+}

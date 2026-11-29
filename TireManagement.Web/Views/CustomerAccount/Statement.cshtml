@@ -1,0 +1,279 @@
+@model TireManagement.BLL.VModels.Customers.CustomerStatementDto?
+
+
+
+@{
+    ViewData["Title"] =
+        SharedLocalizer["CustomerStatement"];
+}
+
+<div class="card shadow-sm">
+
+    <div class="card-header">
+
+        <h4 class="mb-0">
+            <i class="fa-solid fa-file-invoice-dollar"></i>
+            @SharedLocalizer["CustomerStatement"]
+        </h4>
+
+    </div>
+
+    <div class="card-body">
+
+        <form method="get"
+              asp-action="Statement">
+
+            <div class="row g-3">
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+                        @SharedLocalizer["Customer"]
+                    </label>
+
+                    <select name="customerId"
+                            asp-items="ViewBag.Customers"
+                            class="form-select"
+                            required>
+
+                        <option value="">
+                            @SharedLocalizer["Select"]
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+                        @SharedLocalizer["Currency"]
+                    </label>
+
+                    <select name="currencyId"
+                            asp-items="ViewBag.Currencies"
+                            class="form-select"
+                            required>
+
+                        <option value="">
+                            @SharedLocalizer["Select"]
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <label class="form-label">
+                        @SharedLocalizer["FromDate"]
+                    </label>
+
+                    <input type="date"
+                           name="fromDate"
+                           class="form-control" />
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <label class="form-label">
+                        @SharedLocalizer["ToDate"]
+                    </label>
+
+                    <input type="date"
+                           name="toDate"
+                           class="form-control" />
+
+                </div>
+
+                <div class="col-md-2 d-flex align-items-end">
+
+                    <button type="submit"
+                            class="btn btn-primary w-100">
+
+                        <i class="fa-solid fa-search"></i>
+
+                        @SharedLocalizer["Search"]
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+        @if (Model != null)
+        {
+            <hr class="my-4" />
+
+            <div class="row mb-4">
+
+                <div class="col-md-4">
+
+                    <strong>
+                        @SharedLocalizer["Customer"]:
+                    </strong>
+
+                    @Model.CustomerNameEn
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <strong>
+                        @SharedLocalizer["Currency"]:
+                    </strong>
+
+                    @Model.CurrencyCode
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <strong>
+                        @SharedLocalizer["OpeningBalance"]:
+                    </strong>
+
+                    @Model.OpeningBalance.ToString("N2")
+
+                </div>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-hover">
+
+                    <thead class="table-light">
+
+                        <tr>
+
+                            <th>
+                                @SharedLocalizer["Date"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["TransactionType"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["Reference"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["Debit"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["Credit"]
+                            </th>
+
+                            <th>
+                                @SharedLocalizer["Balance"]
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in Model.Transactions)
+                        {
+                            <tr>
+
+                                <td>
+                                    @item.Date.ToString("yyyy-MM-dd")
+                                </td>
+
+                                <td>
+                                    @SharedLocalizer[item.TransactionType]
+                                </td>
+
+                                <td>
+                                    @item.ReferenceNumber
+                                </td>
+
+                                <td class="text-danger">
+                                    @item.Debit.ToString("N2")
+                                </td>
+
+                                <td class="text-success">
+                                    @item.Credit.ToString("N2")
+                                </td>
+
+                                <td>
+                                    <strong>
+                                        @item.Balance.ToString("N2")
+                                    </strong>
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="row justify-content-end">
+
+                <div class="col-md-5">
+
+                    <table class="table">
+
+                        <tr>
+                            <td>
+                                @SharedLocalizer["OpeningBalance"]
+                            </td>
+
+                            <td class="text-end">
+                                @Model.OpeningBalance.ToString("N2")
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>
+                                @SharedLocalizer["TotalDebit"]
+                            </td>
+
+                            <td class="text-end">
+                                @Model.TotalDebit.ToString("N2")
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>
+                                @SharedLocalizer["TotalCredit"]
+                            </td>
+
+                            <td class="text-end">
+                                @Model.TotalCredit.ToString("N2")
+                            </td>
+                        </tr>
+
+                        <tr class="table-primary">
+
+                            <th>
+                                @SharedLocalizer["ClosingBalance"]
+                            </th>
+
+                            <th class="text-end">
+                                @Model.ClosingBalance.ToString("N2")
+                            </th>
+
+                        </tr>
+
+                    </table>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+</div>

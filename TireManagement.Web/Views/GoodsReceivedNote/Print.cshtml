@@ -1,0 +1,40 @@
+@model TireManagement.BLL.VModels.Purchasing.GoodsReceivedNoteDto
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@Model.Number — Goods received note</title>
+    <style>
+        body { font:14px Arial,sans-serif; color:#243442; margin:0; background:#eef2f5; }
+        main { max-width:900px; padding:40px; margin:24px auto; background:white; }
+        header { border-bottom:4px solid #117b75; padding-bottom:20px; display:flex; justify-content:space-between; gap:20px; }
+        h1 { margin:0 0 10px; color:#117b75; } .muted { color:#637381; }
+        .info { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:28px 0; }
+        strong { display:block; margin-bottom:5px; } table { border-collapse:collapse; width:100%; margin:24px 0; }
+        th { background:#117b75; color:white; text-align:left; } td,th { padding:12px; border-bottom:1px solid #dce3e8; }
+        .quantity { text-align:right; } .signatures { display:flex; justify-content:space-between; margin-top:70px; }
+        button { padding:10px 24px; border:0; background:#117b75; color:white; cursor:pointer; }
+        @@page { size:A4; margin:15mm; }
+        @@media print { body { background:white; } main { padding:0; margin:0; } button { display:none; } tr { break-inside:avoid; } thead { display:table-header-group; } }
+    </style>
+</head>
+<body><main>
+    <header><div><h1>Goods received note</h1><div>@Model.Number</div></div><div><strong>@Model.Status</strong><span>@Model.ReceivedDate.ToString("dd MMM yyyy")</span></div></header>
+    <div class="info">
+        <div><strong>Supplier</strong>@Model.SupplierName</div>
+        <div><strong>Purchase invoice</strong>@Model.InvoiceNumber</div>
+        <div><strong>Receiving warehouse</strong>@Model.WarehouseName</div>
+        <div><strong>Delivery reference</strong>@(Model.DeliveryReference ?? "—")</div>
+    </div>
+    <table><thead><tr><th>Product code</th><th>Product</th><th class="quantity">Received quantity</th></tr></thead><tbody>
+    @foreach (var line in Model.Lines)
+    {
+        <tr><td>@line.ProductCode</td><td>@line.ProductName</td><td class="quantity">@line.Quantity.ToString("#,##0.###")</td></tr>
+    }
+    </tbody></table>
+    @if (!string.IsNullOrWhiteSpace(Model.Notes)) { <p><strong>Notes</strong>@Model.Notes</p> }
+    <div class="signatures"><div><strong>Received by</strong>@Model.ReceivedBy</div><div>Signature: __________________</div></div>
+    <p class="muted">@(Model.Status == TireManagement.DAL.Entities.Purchasing.GoodsReceivedNoteStatus.Draft ? "DRAFT — stock has not been received." : "Confirmed receipt of goods. This document is not a supplier invoice.")</p>
+    <button type="button" onclick="window.print()">Print</button>
+</main></body></html>

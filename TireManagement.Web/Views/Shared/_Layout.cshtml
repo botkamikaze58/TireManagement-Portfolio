@@ -1,0 +1,192 @@
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+
+@{
+    var isArabic = CultureInfo.CurrentUICulture.Name.StartsWith("ar");
+    var direction = isArabic ? "rtl" : "ltr";
+    var currentCulture = CultureInfo.CurrentUICulture.Name;
+    var otherCulture = isArabic ? "en-US" : "ar-EG";
+    var currentUrl = Context.Request.Path + Context.Request.QueryString;
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var masterControllers = new[] { "Categories", "Brands", "Products", "Units", "Warehouses" };
+    var financeControllers = new[] { "CashBankAccounts", "Money" };
+    var inventoryControllers = new[] { "Inventory", "StockTransfer", "StockAdjustment" };
+    var purchasingControllers = new[] { "Shippers", "Supplier", "SupplierAccount", "SupplierPayment", "PurchaseInvoice", "GoodsReceivedNote" };
+    var salesControllers = new[] { "Customers", "CustomerAccount", "CustomerPayment", "SalesInvoice" };
+}
+
+<!DOCTYPE html>
+<html lang="@currentCulture" dir="@direction">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - TireStock ERP</title>
+
+    @if (isArabic)
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
+        <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.rtl.min.css" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+        <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.min.css" />
+    }
+
+    <link rel="stylesheet" href="~/lib/fontawesome/css/all.min.css" />
+    <link rel="stylesheet" href="~/lib/datatables/css/jquery.datatables.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @RenderSection("Styles", required: false)
+</head>
+
+<body class="layout-fixed sidebar-expand-lg sidebar-mini sidebar-collapse bg-body-tertiary">
+    <div class="app-wrapper">
+        <nav class="app-header navbar navbar-expand bg-white border-bottom">
+            <div class="container-fluid">
+                <ul class="navbar-nav align-items-center">
+                    <li class="nav-item">
+                        <a class="nav-link tm-sidebar-toggle" id="tmSidebarToggle" href="#" role="button" data-lte-toggle="sidebar" aria-label="Toggle sidebar">
+                            <i class="fa-solid fa-bars"></i>
+                        </a>
+                    </li>
+                </ul>
+
+                <ul class="navbar-nav ms-auto align-items-center gap-2">
+                    <li class="nav-item d-none d-md-block">
+                        <span class="tm-business-label"><i class="fa-solid fa-warehouse me-1"></i> Main Warehouse</span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link tm-language-link" href="@Url.Action("SetLanguage", "Home", new { culture = otherCulture, returnUrl = currentUrl })">
+                            <i class="fa-solid fa-language"></i>
+                            <span lang="@(isArabic ? "en" : "ar")" dir="@(isArabic ? "ltr" : "rtl")">@(isArabic ? "English" : "العربية")</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <span class="tm-user-avatar" title="User">U</span>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
+        <aside class="app-sidebar bg-dark shadow" data-bs-theme="dark">
+            <div class="sidebar-brand">
+                <a asp-controller="Home" asp-action="Index" class="brand-link">
+                    <span class="brand-mark"><i class="fa-solid fa-warehouse"></i></span>
+                    <span class="brand-copy brand-text"><strong>TireStock</strong><small>ERP</small></span>
+                </a>
+            </div>
+
+            <div class="sidebar-wrapper">
+                <nav class="mt-2">
+                    <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="false">
+                        <li class="nav-item">
+                            <a asp-controller="Home" asp-action="Index" class="nav-link @(currentController == "Home" ? "active" : "")">
+                                <i class="nav-icon fa-solid fa-gauge-high"></i><p>@SharedLocalizer["Home"]</p>
+                            </a>
+                        </li>
+
+                        <li class="nav-header">MASTER DATA</li>
+                        <li class="nav-item @(masterControllers.Contains(currentController) ? "menu-open" : "")">
+                            <a href="#" class="nav-link @(masterControllers.Contains(currentController) ? "active" : "")">
+                                <i class="nav-icon fa-solid fa-database"></i><p>@SharedLocalizer["MasterData"]<i class="nav-arrow fa-solid fa-angle-right"></i></p>
+                            </a>
+                            <ul class="nav nav-treeview">
+                                <li class="nav-item"><a asp-controller="Categories" asp-action="Index" class="nav-link @(currentController == "Categories" ? "active" : "")"><i class="nav-icon fa-solid fa-layer-group"></i><p>@SharedLocalizer["Categories"]</p></a></li>
+                                <li class="nav-item"><a asp-controller="Brands" asp-action="Index" class="nav-link @(currentController == "Brands" ? "active" : "")"><i class="nav-icon fa-solid fa-tags"></i><p>@SharedLocalizer["Brands"]</p></a></li>
+                                <li class="nav-item"><a asp-controller="Products" asp-action="Index" class="nav-link @(currentController == "Products" ? "active" : "")"><i class="nav-icon fa-solid fa-box"></i><p>@SharedLocalizer["Products"]</p></a></li>
+                                <li class="nav-item"><a asp-controller="Units" asp-action="Index" class="nav-link @(currentController == "Units" ? "active" : "")"><i class="nav-icon fa-solid fa-ruler-combined"></i><p>@SharedLocalizer["Units"]</p></a></li>
+                                <li class="nav-item"><a asp-controller="Warehouses" asp-action="Index" class="nav-link @(currentController == "Warehouses" ? "active" : "")"><i class="nav-icon fa-solid fa-warehouse"></i><p>@SharedLocalizer["Warehouses"]</p></a></li>
+                            </ul>
+                        </li>
+
+                        <li class="nav-header">OPERATIONS</li>
+                        <li class="nav-item @(inventoryControllers.Contains(currentController) ? "menu-open" : "")">
+                            <a href="#" class="nav-link @(inventoryControllers.Contains(currentController) ? "active" : "")"><i class="nav-icon fa-solid fa-boxes-stacked"></i><p>@SharedLocalizer["Inventory"]<i class="nav-arrow fa-solid fa-angle-right"></i></p></a>
+                            <ul class="nav nav-treeview">
+                                <li class="nav-item"><a asp-controller="Inventory" asp-action="Index" class="nav-link"><i class="nav-icon fa-solid fa-cubes"></i><p>Stock overview</p></a></li>
+                                <li class="nav-item"><a asp-controller="StockTransfer" asp-action="Index" class="nav-link"><i class="nav-icon fa-solid fa-right-left"></i><p>Warehouse transfers</p></a></li>
+                                <li class="nav-item"><a asp-controller="StockAdjustment" asp-action="Index" class="nav-link"><i class="nav-icon fa-solid fa-sliders"></i><p>@SharedLocalizer["StockAdjustment"]</p></a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item @(purchasingControllers.Contains(currentController) ? "menu-open" : "")">
+                            <a href="#" class="nav-link @(purchasingControllers.Contains(currentController) ? "active" : "")"><i class="nav-icon fa-solid fa-cart-shopping"></i><p>@SharedLocalizer["Purchasing"]<i class="nav-arrow fa-solid fa-angle-right"></i></p></a>
+                            <ul class="nav nav-treeview">
+                                <li class="nav-item"><a asp-controller="Shippers" asp-action="Index" class="nav-link"><i class="nav-icon fa-solid fa-ship"></i><p>Shippers</p></a></li>
+                                <li class="nav-item"><a asp-controller="Supplier" asp-action="Index" class="nav-link"><i class="nav-icon fa-solid fa-truck"></i><p>@SharedLocalizer["Supplier"]</p></a></li>
+                                <li class="nav-item"><a asp-controller="PurchaseInvoice" asp-action="Index" class="nav-link"><i class="nav-icon fa-solid fa-file-invoice"></i><p>@SharedLocalizer["PurchaseInvoice"]</p></a></li>
+                                <li class="nav-item"><a asp-controller="GoodsReceivedNote" asp-action="Index" class="nav-link"><i class="nav-icon fa-solid fa-truck-ramp-box"></i><p>Goods received notes</p></a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item @(salesControllers.Contains(currentController) ? "menu-open" : "")">
+                            <a href="#" class="nav-link @(salesControllers.Contains(currentController) ? "active" : "")"><i class="nav-icon fa-solid fa-cash-register"></i><p>@SharedLocalizer["Sales"]<i class="nav-arrow fa-solid fa-angle-right"></i></p></a>
+                            <ul class="nav nav-treeview">
+                                <li class="nav-item"><a asp-controller="Customers" asp-action="Index" class="nav-link"><i class="nav-icon fa-solid fa-users"></i><p>@SharedLocalizer["Customers"]</p></a></li>
+                                <li class="nav-item"><a asp-controller="SalesInvoice" asp-action="Index" class="nav-link"><i class="nav-icon fa-solid fa-receipt"></i><p>@SharedLocalizer["SalesInvoice"]</p></a></li>
+                            </ul>
+                        </li>
+
+                        <li class="nav-header">FINANCE</li>
+                        <li class="nav-item @(financeControllers.Contains(currentController) ? "menu-open" : "")">
+                            <a href="#" class="nav-link @(financeControllers.Contains(currentController) ? "active" : "")"><i class="nav-icon fa-solid fa-coins"></i><p>@SharedLocalizer["Finance"]<i class="nav-arrow fa-solid fa-angle-right"></i></p></a>
+                            <ul class="nav nav-treeview">
+                                <li class="nav-item">
+                                    <a asp-controller="CashBankAccounts" asp-action="Index" class="nav-link @(currentController == "CashBankAccounts" ? "active" : "")">
+                                        <i class="nav-icon fa-solid fa-wallet"></i><p>Cash &amp; Banks</p>
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a asp-controller="Money" asp-action="Index" class="nav-link @(currentController == "Money" ? "active" : "")">
+                                        <i class="nav-icon fa-solid fa-money-bill-transfer"></i><p>Money</p>
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+
+                        <li class="nav-header">SETTINGS</li>
+                        <li class="nav-item">
+                            <a asp-controller="Currency" asp-action="Index" class="nav-link"><i class="nav-icon fa-solid fa-money-bill"></i><p>@SharedLocalizer["Currency"]</p></a>
+                        </li>
+                        <li class="nav-item">
+                            <a asp-controller="CurrencyExchangeRate" asp-action="Index" class="nav-link"><i class="nav-icon fa-solid fa-arrow-right-arrow-left"></i><p>@SharedLocalizer["CurrencyExchangeRate"]</p></a>
+                        </li>
+                        <li class="nav-item">
+                            <a asp-controller="Company" asp-action="Index" class="nav-link @(currentController == "Company" ? "active" : "")">
+                                <i class="nav-icon fa-solid fa-building"></i>
+                                <p>@SharedLocalizer["Company"]</p>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <main class="app-main">
+            <div class="app-content">
+                <div class="container-fluid tm-workspace">
+                    @if (TempData["Success"] != null || TempData["Error"] != null)
+                    {
+                        <div class="tm-toast-container">
+                            @if (TempData["Success"] != null)
+                            {
+                                <div class="tm-toast success"><i class="fa-solid fa-circle-check"></i>@SharedLocalizer[TempData["Success"]!.ToString()!]<button type="button" class="tm-toast-close" onclick="this.parentElement.remove()">&times;</button></div>
+                            }
+                            @if (TempData["Error"] != null)
+                            {
+                                <div class="tm-toast error"><i class="fa-solid fa-circle-exclamation"></i>@SharedLocalizer[TempData["Error"]!.ToString()!]<button type="button" class="tm-toast-close" onclick="this.parentElement.remove()">&times;</button></div>
+                            }
+                        </div>
+                    }
+                    @RenderBody()
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/adminlte/js/adminlte.min.js"></script>
+    <script src="~/lib/datatables/js/jquery.datatables.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

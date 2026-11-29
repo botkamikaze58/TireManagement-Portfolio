@@ -1,0 +1,154 @@
+@model IEnumerable<StockAdjustment>
+
+@using System.Globalization
+
+
+@{
+    ViewData["Title"] =
+        SharedLocalizer["StockAdjustments"];
+
+    var isArabic =
+        CultureInfo.CurrentUICulture.Name
+            .StartsWith("ar");
+}
+
+<div class="card shadow-sm">
+
+    <div class="card-header">
+
+        <div class="d-flex justify-content-between align-items-center">
+
+            <h4 class="mb-0">
+
+                <i class="fa-solid fa-sliders"></i>
+
+                @SharedLocalizer["StockAdjustments"]
+
+            </h4>
+
+            <a asp-action="Create"
+               class="btn btn-primary">
+
+                <i class="fa-solid fa-plus"></i>
+
+                @SharedLocalizer["NewAdjustment"]
+
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="card-body">
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-hover">
+
+                <thead class="table-light">
+
+                    <tr>
+
+                        <th>
+                            @SharedLocalizer["Number"]
+                        </th>
+
+                        <th>
+                            @SharedLocalizer["Date"]
+                        </th>
+
+                        <th>
+                            @SharedLocalizer["Warehouse"]
+                        </th>
+
+                        <th>
+                            @SharedLocalizer["Status"]
+                        </th>
+
+                        <th>
+                            @SharedLocalizer["Actions"]
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+
+                            <td>
+                                @item.AdjustmentNumber
+                            </td>
+
+                            <td>
+                                @item.AdjustmentDate
+                                    .ToLocalTime()
+                                    .ToString("yyyy-MM-dd")
+                            </td>
+
+                            <td>
+                                @(isArabic
+                                    ? item.Warehouse.NameAr
+                                    : item.Warehouse.NameEn)
+                            </td>
+
+                            <td>
+
+                                @switch (item.Status)
+                                {
+                                    case StockAdjustmentStatus.Draft:
+
+                                        <span class="badge bg-warning">
+                                            @SharedLocalizer["Draft"]
+                                        </span>
+
+                                        break;
+
+                                    case StockAdjustmentStatus.Posted:
+
+                                        <span class="badge bg-success">
+                                            @SharedLocalizer["Posted"]
+                                        </span>
+
+                                        break;
+
+                                    case StockAdjustmentStatus.Cancelled:
+
+                                        <span class="badge bg-danger">
+                                            @SharedLocalizer["Cancelled"]
+                                        </span>
+
+                                        break;
+                                }
+
+                            </td>
+
+                            <td>
+
+                                <a asp-action="Details"
+                                   asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-info">
+
+                                    <i class="fa-solid fa-eye"></i>
+
+                                    @SharedLocalizer["Details"]
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>

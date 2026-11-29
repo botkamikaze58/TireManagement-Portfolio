@@ -1,0 +1,186 @@
+@model List<TireManagement.BLL.VModels.Finance.MoneyDto>
+@using TireManagement.BLL.VModels.Finance
+@using TireManagement.DAL.Entities.Finance
+@{
+    ViewData["Title"] = "Money";
+    var form = ViewBag.Form as CreateMoneyDto;
+    var edit = form as UpdateMoneyDto;
+    var record = ViewBag.Record as MoneyDto;
+    var reversal = ViewBag.Reversal as ReversePaymentDto;
+    var setupError = ViewBag.SetupError as string;
+    string ActionName(MoneyAction action) => action switch
+    {
+        MoneyAction.Add => "Add Money",
+        MoneyAction.Pay => "Pay Money",
+        MoneyAction.Transfer => "Transfer Money",
+        _ => "Previous record"
+    };
+    string RecordName(MoneyDto item) => item.ReversesTransactionId.HasValue ? "Payment reversal" : ActionName(item.Action);
+    string StatusName(MoneyDto item) => item.ReversalTransactionId.HasValue ? "Reversed" : item.Status.ToString();
+    string ReasonName(MoneyReason? reason) => reason switch
+    {
+        MoneyReason.OwnerContribution => "Money from owner",
+        MoneyReason.OtherIncome => "Other income",
+        MoneyReason.Expense => "Expense",
+        MoneyReason.OwnerWithdrawal => "Money taken by owner",
+        MoneyReason.CustomerPayment => "Customer payment",
+        MoneyReason.SupplierPayment => "Supplier payment",
+        _ => ""
+    };
+}
+<div class="tm-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h1><i class="fa-solid fa-money-bill-transfer"></i> Money</h1>
+    @if (setupError == null)
+    {
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="Create" asp-route-kind="@MoneyAction.Add" class="tm-btn-accent" id="addMoney">Add Money</a>
+            <a asp-action="Create" asp-route-kind="@MoneyAction.Pay" class="tm-btn-accent" id="payMoney">Pay Money</a>
+            <a asp-action="Create" asp-route-kind="@MoneyAction.Transfer" class="tm-btn-accent" id="transferMoney">Transfer Money</a>
+        </div>
+    }
+</div>
+@if (setupError != null)
+{
+    <div class="alert alert-warning">@setupError <a asp-controller="Company" asp-action="Index">Company settings</a></div>
+}
+else
+{
+    <div class="alert alert-info">
+        Save a draft, then confirm it to update balances.
+        <a asp-controller="CashBankAccounts" asp-action="Index">View Cash &amp; Banks</a>
+    </div>
+    <div class="tm-toolbar mb-3">
+        <input data-finance-search class="form-control tm-form-input" placeholder="Search money history…" aria-label="Search money history" />
+    </div>
+    <div class="tm-table-card table-responsive">
+        <table class="table tm-table">
+            <thead>
+                <tr>
+                    <th>Date</th><th>Action</th><th>From / source</th><th>To / reason</th>
+                    <th class="text-end">Amount</th><th>Status</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr data-finance-row>
+                        <td>@item.EntryDate.ToString("yyyy-MM-dd")</td>
+                        <td>@RecordName(item)</td>
+                        <td>@(item.FromAccountName ?? item.CustomerName ?? (item.Action == MoneyAction.Add ? ReasonName(item.Reason) : "—"))</td>
+                        <td>@(item.ToAccountName ?? item.SupplierName ?? (item.Action == MoneyAction.Pay ? ReasonName(item.Reason) : "—"))</td>
+                        <td class="text-end">@item.Amount.ToString("#,##0.00##") @item.CurrencyCode</td>
+                        <td><span class="badge @(item.Status == TransactionStatus.Confirmed && !item.ReversalTransactionId.HasValue ? "bg-success" : "bg-secondary")">@StatusName(item)</span></td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">View</a>
+                            @if (item.CanEdit)
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                <form asp-action="Confirm" method="post" class="d-inline" onsubmit="return confirm('Confirm this movement? Balances will change. You cannot edit or delete it afterwards.');">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="btn btn-sm btn-success">Confirm</button>
+                                </form>
+                            }
+                            @if (item.Status == TransactionStatus.Draft)
+                            {
+                                <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Delete this draft?');">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                <tr data-finance-empty hidden="@(Model.Count > 0)">
+                    <td colspan="7" class="text-center text-muted p-4">No money movements found.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+}
+@if (form != null)
+{
+    <div class="modal fade tm-modal" id="financeModal" tabindex="-1" aria-labelledby="financeModalTitle" aria-hidden="true" data-index-url="@Url.Action("Index")">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <form asp-action="@(edit == null ? "Create" : "Edit")" method="post">
+                    <div class="modal-header">
+                        <h5 id="financeModalTitle" class="modal-title">@(edit == null ? ActionName(form.Action) : "Edit — " + ActionName(form.Action))</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        @if (edit != null)
+                        {
+                            <input type="hidden" name="Id" value="@edit.Id" />
+                        }
+                        <partial name="_Form" model="form" />
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="tm-btn-save">Save draft</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+@if (record != null)
+{
+    <div class="modal fade tm-modal" id="financeModal" tabindex="-1" aria-labelledby="financeModalTitle" aria-hidden="true" data-index-url="@Url.Action("Index")">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 id="financeModalTitle" class="modal-title">@RecordName(record)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6"><strong>From / source:</strong> @(record.FromAccountName ?? record.CustomerName ?? ReasonName(record.Reason))</div>
+                        <div class="col-md-6"><strong>To / reason:</strong> @(record.ToAccountName ?? record.SupplierName ?? ReasonName(record.Reason))</div>
+                        @if (record.CustomerId.HasValue || record.SupplierId.HasValue)
+                        {
+                            <div class="col-md-6"><strong>Reason:</strong> @(record.ReversalReason ?? ReasonName(record.Reason))</div>
+                            <div class="col-md-6"><strong>Invoice:</strong> @(record.InvoiceNumber ?? "On account")</div>
+                        }
+                        <div class="col-md-6"><strong>Amount:</strong> @record.Amount.ToString("#,##0.00##") @record.CurrencyCode</div>
+                        <div class="col-md-6"><strong>Status:</strong> @StatusName(record)</div>
+                        <div class="col-12"><strong>Notes:</strong> @record.Notes</div>
+                        <div class="col-12 small text-muted">Reference: @record.Number · @record.EntryDate.ToString("yyyy-MM-dd")</div>
+                    </div>
+                    @if (record.ReversesTransactionId.HasValue)
+                    {
+                        <a asp-action="Details" asp-route-id="@record.ReversesTransactionId" class="d-inline-block mt-3">View original payment</a>
+                    }
+                    else if (record.ReversalTransactionId.HasValue)
+                    {
+                        <a asp-action="Details" asp-route-id="@record.ReversalTransactionId" class="d-inline-block mt-3">View reversal</a>
+                    }
+                    else if (record.Action == MoneyAction.PreviousRecord)
+                    {
+                        <p class="text-muted mt-3">This previous record does not fit Add, Pay or Transfer. Its history is preserved. If it is a draft, you can delete it and create a new movement using the buttons on Money.</p>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="tm-btn-cancel" data-bs-dismiss="modal">Close</button>
+                    @if (record.CanEdit)
+                    {
+                        <a asp-action="Edit" asp-route-id="@record.Id" class="tm-btn-save">Edit draft</a>
+                    }
+                    @if (record.CanReversePayment)
+                    {
+                        <a asp-action="ReversePayment" asp-route-id="@record.Id" class="btn btn-outline-danger">Reverse Payment</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+@if (reversal != null)
+{
+    <partial name="_ReversePaymentForm" model="reversal" />
+}
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/finance-forms.js" asp-append-version="true"></script>
+    <script src="~/js/money.js" asp-append-version="true"></script>
+    <script src="~/js/money-payments.js" asp-append-version="true"></script>
+}

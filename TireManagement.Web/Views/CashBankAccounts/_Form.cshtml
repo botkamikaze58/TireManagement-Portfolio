@@ -1,0 +1,55 @@
+@model TireManagement.BLL.VModels.Finance.CreateCashBankAccountDto
+@using TireManagement.DAL.Entities.Finance
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row g-3">
+    <div class="col-md-4">
+        <label asp-for="Code" class="tm-form-label">Code <span class="tm-required">*</span></label>
+        <input asp-for="Code" maxlength="30" class="form-control tm-form-input" required />
+        <span asp-validation-for="Code" class="text-danger"></span>
+    </div>
+    <div class="col-md-8">
+        <label asp-for="Name" class="tm-form-label">Account name <span class="tm-required">*</span></label>
+        <input asp-for="Name" maxlength="200" class="form-control tm-form-input" required />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="AccountType" class="tm-form-label">Account type <span class="tm-required">*</span></label>
+        <select asp-for="AccountType" class="form-select tm-form-input" required>
+            <option value="">Select type</option>
+            <option value="@((int)CashBankAccountType.WarehouseTreasury)">Warehouse treasury</option>
+            <option value="@((int)CashBankAccountType.BankAccount)">Shared bank account</option>
+        </select>
+        <span asp-validation-for="AccountType" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="CurrencyId" class="tm-form-label">Currency <span class="tm-required">*</span></label>
+        <select asp-for="CurrencyId" asp-items="ViewBag.Currencies" class="form-select tm-form-input" required>
+            <option value="">Select currency</option>
+        </select>
+        <span asp-validation-for="CurrencyId" class="text-danger"></span>
+    </div>
+    <div class="col-md-4" id="treasuryFields">
+        <label asp-for="WarehouseId" class="tm-form-label">Warehouse <span class="tm-required">*</span></label>
+        <select asp-for="WarehouseId" asp-items="ViewBag.Warehouses" class="form-select tm-form-input">
+            <option value="">Select warehouse</option>
+        </select>
+        <span asp-validation-for="WarehouseId" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 bank-fields">
+        <label asp-for="BankName" class="tm-form-label">Bank name <span class="tm-required">*</span></label>
+        <input asp-for="BankName" maxlength="200" class="form-control tm-form-input" />
+        <span asp-validation-for="BankName" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 bank-fields">
+        <label asp-for="BankAccountNumber" class="tm-form-label">Bank account number (optional)</label>
+        <input asp-for="BankAccountNumber" maxlength="100" class="form-control tm-form-input" />
+        <span asp-validation-for="BankAccountNumber" class="text-danger"></span>
+    </div>
+    <div class="col-12">
+        <div class="form-check form-switch">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label">Active</label>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,152 @@
+@model TireManagement.BLL.VModels.Customers.CustomerDto
+@{
+    ViewData["Title"] = SharedLocalizer["CustomerDetails"];
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="mb-0 text-primary fw-bold">
+            <i class="fa-solid fa-id-card me-2"></i>
+            @Model.NameEn (@Model.Code)
+        </h4>
+        <small class="text-muted">@SharedLocalizer["CustomerProfileAndFinancialStatus"]</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="CustomerAccount" asp-action="Statement" asp-route-customerId="@Model.Id" class="btn btn-outline-info">
+            <i class="fa-solid fa-file-lines me-1"></i> @SharedLocalizer["StatementOfAccount"]
+        </a>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
+            <i class="fa-solid fa-pen me-1"></i> @SharedLocalizer["Edit"]
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fa-solid fa-arrow-left me-1"></i> @SharedLocalizer["Back"]
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Customer Info Card -->
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 text-dark fw-semibold">
+                    <i class="fa-solid fa-circle-info text-primary me-2"></i>
+                    @SharedLocalizer["BasicInformation"]
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="text-muted small">@SharedLocalizer["Code"]</label>
+                        <div class="fw-bold font-monospace">@Model.Code</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">@SharedLocalizer["CustomerType"]</label>
+                        <div>
+                            @switch (Model.CustomerType)
+                            {
+                                case CustomerType.Workshop:
+                                    <span class="badge bg-warning text-dark"><i class="fa-solid fa-wrench me-1"></i>@SharedLocalizer["Workshop"]</span>
+                                    break;
+                                case CustomerType.CorporateFleet:
+                                    <span class="badge bg-info text-dark"><i class="fa-solid fa-truck me-1"></i>@SharedLocalizer["CorporateFleet"]</span>
+                                    break;
+                                case CustomerType.Wholesale:
+                                    <span class="badge bg-purple text-white" style="background-color:#6f42c1;"><i class="fa-solid fa-building me-1"></i>@SharedLocalizer["Wholesale"]</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-secondary"><i class="fa-solid fa-user me-1"></i>@SharedLocalizer["Individual"]</span>
+                                    break;
+                            }
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">@SharedLocalizer["NameEn"]</label>
+                        <div class="fw-semibold">@Model.NameEn</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">@SharedLocalizer["Phone"]</label>
+                        <div>@(Model.Phone ?? "-")</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">@SharedLocalizer["Mobile"]</label>
+                        <div>@(Model.Mobile ?? "-")</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">@SharedLocalizer["Email"]</label>
+                        <div>@(Model.Email ?? "-")</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">@SharedLocalizer["TaxNumber"]</label>
+                        <div class="font-monospace">@(Model.TaxNumber ?? "-")</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">@SharedLocalizer["CommercialRegistration"]</label>
+                        <div class="font-monospace">@(Model.CommercialRegistration ?? "-")</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">@SharedLocalizer["City"]</label>
+                        <div>@(Model.City ?? "-")</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="text-muted small">@SharedLocalizer["Address"]</label>
+                        <div>@(Model.Address ?? "-")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Card -->
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 text-dark fw-semibold">
+                    <i class="fa-solid fa-coins text-success me-2"></i>
+                    @SharedLocalizer["FinancialStatus"]
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="p-3 bg-light rounded text-center mb-3">
+                    <span class="text-muted small d-block">@SharedLocalizer["CurrentBalance"]</span>
+                    <h3 class="fw-bold mt-1 mb-0 @(Model.CurrentBalance > 0 ? "text-danger" : "text-success")">
+                        @Model.CurrentBalance.ToString("N2")
+                    </h3>
+                </div>
+
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">@SharedLocalizer["CreditLimit"]</span>
+                    <span class="fw-bold">@Model.CreditLimit.ToString("N2")</span>
+                </div>
+
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">@SharedLocalizer["PaymentTermsDays"]</span>
+                    <span class="fw-bold">@Model.PaymentTermsDays @SharedLocalizer["Days"]</span>
+                </div>
+
+                <div class="d-flex justify-content-between py-2">
+                    <span class="text-muted">@SharedLocalizer["Status"]</span>
+                    <span>
+                        @if (Model.IsActive)
+                        {
+                            <span class="badge bg-success">@SharedLocalizer["Active"]</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">@SharedLocalizer["Inactive"]</span>
+                        }
+                    </span>
+                </div>
+
+                <div class="mt-4 pt-3 border-top">
+                    <a asp-controller="SalesInvoice" asp-action="Create" class="btn btn-primary w-100 mb-2">
+                        <i class="fa-solid fa-cart-plus me-1"></i> @SharedLocalizer["NewSalesInvoice"]
+                    </a>
+                    <a asp-controller="CustomerPayment" asp-action="Create" class="btn btn-outline-success w-100">
+                        <i class="fa-solid fa-receipt me-1"></i> @SharedLocalizer["ReceivePayment"]
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,226 @@
+@model TireManagement.BLL.VModels.Purchasing.PurchaseInvoiceDto
+@using System.Globalization
+@{
+    Layout = null;
+    var isArabic = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string Label(string english, string arabic) => isArabic ? arabic : english;
+    var totalQuantity = Model.Details.Sum(line => line.Quantity);
+}
+<!DOCTYPE html>
+<html lang="@(isArabic ? "ar" : "en")" dir="@(isArabic ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Purchase Invoice - @Model.InvoiceNumber</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #edf1f5; color: #243347; font: 13px/1.55 Arial, sans-serif; }
+        .toolbar { max-width: 210mm; margin: 22px auto 12px; display: flex; justify-content: flex-end; gap: 10px; }
+        button { border: 1px solid #cbd5df; border-radius: 6px; padding: 9px 20px; background: white; color: #243347; cursor: pointer; font: inherit; }
+        button.primary { background: #173c45; color: white; border-color: #173c45; }
+        .sheet { max-width: 210mm; min-height: 270mm; margin: 0 auto 30px; padding: 17mm 15mm; background: white; box-shadow: 0 6px 30px #25364714; }
+        .header { display: flex; justify-content: space-between; gap: 24px; border-bottom: 3px solid #237a78; padding-bottom: 22px; }
+        .eyebrow { margin: 0 0 5px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.6px; color: #527078; font-weight: bold; }
+        h1 { font-size: 29px; line-height: 1.2; margin: 0 0 9px; letter-spacing: -.7px; }
+        .company { max-width: 350px; font-size: 14px; overflow-wrap: anywhere; }
+        .reference { text-align: end; min-width: 145px; }
+        .number { font-size: 22px; font-weight: bold; overflow-wrap: anywhere; max-width: 230px; }
+        .status { display: inline-block; margin-top: 8px; padding: 3px 10px; border: 1px solid #cadbdc; border-radius: 4px; font-size: 11px; color: #365f65; }
+        .parties { display: grid; grid-template-columns: 1.7fr 1fr; gap: 30px; margin: 26px 0; }
+        h2 { margin: 0 0 9px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.4px; color: #627482; }
+        .supplier-name { font-size: 16px; font-weight: bold; line-height: 1.4; margin-bottom: 7px; }
+        .contact { color: #526170; margin: 3px 0; overflow-wrap: anywhere; }
+        .facts { border-inline-start: 1px solid #dce3e8; padding-inline-start: 23px; }
+        .fact { margin-bottom: 12px; }
+        .fact span { display: block; color: #697987; font-size: 11px; }
+        .fact strong { font-size: 13px; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        thead { display: table-header-group; }
+        th { padding: 11px 9px; background: #173c45; color: white; text-align: start; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
+        td { padding: 15px 9px; border-bottom: 1px solid #dce3e8; vertical-align: top; overflow-wrap: anywhere; }
+        tbody tr:nth-child(even) { background: #f6f8fa; }
+        tr { break-inside: avoid; }
+        .numeric { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .code { display: block; color: #788693; font-size: 10px; margin-top: 3px; }
+        .summary { display: flex; justify-content: space-between; gap: 24px; margin-top: 24px; break-inside: avoid; }
+        .quantity { color: #687886; font-size: 11px; }
+        .quantity strong { display: block; font-size: 20px; color: #243347; }
+        .total { min-width: 275px; padding: 17px 20px; background: #edf5f4; border-top: 2px solid #237a78; text-align: end; }
+        .total-label { font-size: 11px; color: #41646a; }
+        .amount { font-size: 26px; font-weight: bold; line-height: 1.5; white-space: nowrap; }
+        .currency { font-size: 12px; font-weight: normal; }
+        .footer { border-top: 1px solid #dce3e8; margin-top: 42px; padding-top: 12px; display: flex; justify-content: space-between; gap: 16px; font-size: 10px; color: #7b8792; }
+        @@page { size: A4; margin: 14mm; }
+        @@media print {
+            body { background: white; font-size: 12px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .toolbar { display: none; }
+            .sheet { width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+            .header, .parties, .footer { break-inside: avoid; }
+        }
+        @@media screen and (max-width: 600px) {
+            .sheet { padding: 24px 18px; }
+            .header { flex-wrap: wrap; }
+            .parties { grid-template-columns: 1fr; }
+            .facts { border: 0; padding: 0; }
+            .summary { flex-wrap: wrap; }
+            .total { min-width: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="toolbar" aria-label="Invoice actions">
+        <button onclick="window.close()">@Label("Close", "إغلاق")</button>
+        <button class="primary" onclick="window.print()">@Label("Print / Save PDF", "طباعة / حفظ PDF")</button>
+    </nav>
+    <main class="sheet">
+        <header class="header">
+            <div>
+                <p class="eyebrow">@Label("Purchasing", "المشتريات")</p>
+                <h1>@Label("Purchase invoice", "فاتورة شراء")</h1>
+                <div class="company">@Model.CompanyName</div>
+            </div>
+            <div class="reference">
+                <div class="eyebrow">@Label("Invoice number", "رقم الفاتورة")</div>
+                <div class="number" dir="ltr">@Model.InvoiceNumber</div>
+                <span class="status">@SharedLocalizer[Model.Status.ToString()]</span>
+            </div>
+        </header>
+        <section class="parties">
+            <div>
+                <h2>@Label("Supplier", "المورد")</h2>
+                <div class="supplier-name">@Model.SupplierName</div>
+                @if (!string.IsNullOrWhiteSpace(Model.SupplierAddress))
+                {
+                    <p class="contact">@Model.SupplierAddress</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.SupplierPhone))
+                {
+                    <p class="contact">@Label("Phone", "الهاتف"): <bdi>@Model.SupplierPhone</bdi></p>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.SupplierEmail))
+                {
+                    <p class="contact"><bdi>@Model.SupplierEmail</bdi></p>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.SupplierTaxNumber))
+                {
+                    <p class="contact">@Label("Tax registration", "الرقم الضريبي"): <bdi>@Model.SupplierTaxNumber</bdi></p>
+                }
+            </div>
+            <div class="facts">
+                <div class="fact">
+                    <span>@Label("Invoice date", "تاريخ الفاتورة")</span>
+                    <strong>@Model.InvoiceDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</strong>
+                </div>
+                <div class="fact">
+                    <span>@Label("Receiving warehouse", "مستودع الاستلام")</span>
+                    <strong>@Model.WarehouseName</strong>
+                </div>
+                <div class="fact">
+                    <span>@Label("Currency", "العملة")</span>
+                    <strong>@Model.CurrencyCode</strong>
+                </div>
+            </div>
+        </section>
+        @if (Model.ShipperId.HasValue || Model.ShippingDate.HasValue || Model.EstimatedArrivalDate.HasValue)
+        {
+            <section class="parties shipping">
+                <div>
+                    <h2>@Label("Shipper", "شركة الشحن")</h2>
+                    <div class="supplier-name">@Model.ShipperName</div>
+                    @if (!string.IsNullOrWhiteSpace(Model.ShipperContactPerson))
+                    {
+                        <p class="contact">@Label("Contact", "جهة الاتصال"): @Model.ShipperContactPerson</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.ShipperAddress))
+                    {
+                        <p class="contact">@Model.ShipperAddress</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.ShipperPhone))
+                    {
+                        <p class="contact">@Label("Phone", "الهاتف"): <bdi>@Model.ShipperPhone</bdi></p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.ShipperEmail))
+                    {
+                        <p class="contact"><bdi>@Model.ShipperEmail</bdi></p>
+                    }
+                </div>
+                <div class="facts">
+                    @if (Model.ShippingDate.HasValue)
+                    {
+                        <div class="fact"><span>@Label("Shipping date", "تاريخ الشحن")</span><strong>@Model.ShippingDate.Value.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</strong></div>
+                    }
+                    @if (Model.EstimatedArrivalDate.HasValue)
+                    {
+                        <div class="fact"><span>@Label("Estimated arrival", "الوصول المتوقع")</span><strong>@Model.EstimatedArrivalDate.Value.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</strong></div>
+                    }
+                </div>
+            </section>
+        }
+        <table>
+            <colgroup>
+                <col style="width: 6%" />
+                <col style="width: 43%" />
+                <col style="width: 13%" />
+                <col style="width: 18%" />
+                <col style="width: 20%" />
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>@Label("Product / Description", "المنتج / الوصف")</th>
+                    <th class="numeric">@Label("Qty", "الكمية")</th>
+                    <th class="numeric">@Label("Unit cost", "تكلفة الوحدة")</th>
+                    <th class="numeric">@Label("Amount", "المبلغ")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ var counter = 1; }
+                @foreach (var line in Model.Details)
+                {
+                    <tr>
+                        <td>@counter</td>
+                        <td>
+                            @(isArabic && !string.IsNullOrWhiteSpace(line.ProductNameAr) ? line.ProductNameAr : line.ProductNameEn)
+                            @if (!string.IsNullOrWhiteSpace(line.ProductCode))
+                            {
+                                <span class="code">@line.ProductCode</span>
+                            }
+                        </td>
+                        <td class="numeric">@line.Quantity.ToString("#,##0.###")</td>
+                        <td class="numeric">@line.UnitCost.ToString("#,##0.00##")</td>
+                        <td class="numeric"><strong>@line.Total.ToString("N2")</strong></td>
+                    </tr>
+                    counter++;
+                }
+            </tbody>
+        </table>
+        <section class="summary">
+            <div class="quantity">
+                @Label("Total quantity", "إجمالي الكمية")
+                <strong>@totalQuantity.ToString("#,##0.###")</strong>
+                @Model.Details.Count @Label(Model.Details.Count == 1 ? "line item" : "line items", "بنود")
+            </div>
+            <div class="total">
+                @if (Model.FreightCharges.HasValue || Model.AcdCharges.HasValue)
+                {
+                    <div>@Label("Products subtotal", "إجمالي المنتجات"): @Model.SubTotal.ToString("N2")</div>
+                }
+                @if (Model.FreightCharges.HasValue)
+                {
+                    <div>@Label("Freight charges", "رسوم الشحن"): @Model.FreightCharges.Value.ToString("N2")</div>
+                }
+                @if (Model.AcdCharges.HasValue)
+                {
+                    <div>@Label("ACD charges", "رسوم ACD"): @Model.AcdCharges.Value.ToString("N2")</div>
+                }
+                <div class="total-label">@Label("Grand total", "الإجمالي")</div>
+                <div class="amount"><span class="currency">@Model.CurrencyCode</span> @Model.GrandTotal.ToString("N2")</div>
+            </div>
+        </section>
+        <footer class="footer">
+            <span>@Model.CompanyName</span>
+            <span>@Label("Purchase invoice", "فاتورة شراء") · @Model.InvoiceNumber</span>
+        </footer>
+    </main>
+</body>
+</html>

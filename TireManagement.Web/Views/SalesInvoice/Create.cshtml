@@ -1,0 +1,11 @@
+@model TireManagement.BLL.VModels.Sales.SalesInvoiceCreateDto
+
+@{
+    ViewData["Title"] = SharedLocalizer["NewSalesInvoice"];
+}
+
+<partial name="_SalesInvoiceForm" model="Model" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
